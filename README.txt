@@ -1,6 +1,8 @@
 ONE WORD - Bible Graffiti Party Game
 =====================================
 
+Game: https://eliascarrazco.github.io/one-word/
+
 How to put this on your website (Hostinger / GitHub Pages):
 1. Unzip this folder.
 2. Upload everything INSIDE "one-word-web/" (index.html, images/, one-word-cards.txt)
