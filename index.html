@@ -820,6 +820,7 @@
 </style>
 </head>
 <body>
+<audio id="bgmAudio" src="audio/bgm.mp3" loop preload="auto"></audio>
 <div class="bg-soften"></div>
 
 <div class="app-shell">
@@ -833,6 +834,7 @@
       <span id="hudRoomWrap" class="hidden">• ROOM <strong id="hudRoomCode">-----</strong></span>
     </div>
     <div class="icon-btn-group">
+      <button type="button" class="sq-btn yellow" id="btnMusic" title="Toggle Music" aria-label="Toggle Music"><svg viewBox="0 0 32 32" fill="none" stroke="#1c1730" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 22.5 L12.5 8 L24.5 5.5 L24.5 19.5"/><circle cx="9" cy="23" r="3.6" fill="#1c1730"/><circle cx="21" cy="20" r="3.6" fill="#1c1730"/></svg></button>
       <button type="button" class="sq-btn pink" id="btnSound" title="Toggle Sound" aria-label="Toggle Sound"><svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L11 12 L18.5 6.5 L19 25.5 L11.2 20 L5.2 19.5 Z" fill="#1a1510"/><path d="M22.8 11.5 C25 13.8 25 18.2 22.8 20.5"/><path d="M26.2 8.2 C29.8 12.2 29.8 19.8 26.2 23.8"/></svg></button>
       <button type="button" class="sq-btn cyan hidden" id="btnLeaveTop" title="Leave Game" aria-label="Leave Game"><svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5 L16 5.2 L27.5 15.2" stroke-width="3.2"/><path d="M8.2 14.5 L8.5 26.2 L23.8 26 L24 14.2" fill="#1a1510"/><path d="M13.5 26.2 L13.7 19.2 C13.7 18.2 18.3 18.2 18.3 19.2 L18.5 26" fill="#38d6f5" stroke="#1a1510" stroke-width="2.2"/></svg></button>
     </div>
@@ -2194,6 +2196,47 @@
     renderEditor();
     triggerEditorSlide("next");
   });
+
+  // Background Music (retro arcade chiptune loop) with independent ON/OFF toggle
+  const BGM_KEY = "one-word-music-muted";
+  const bgmEl = $("bgmAudio");
+  let musicMuted = false;
+  try { musicMuted = localStorage.getItem(BGM_KEY) === "1"; } catch (_) {}
+  const SVG_MUSIC_ON = '<svg viewBox="0 0 32 32" fill="none" stroke="#1c1730" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 22.5 L12.5 8 L24.5 5.5 L24.5 19.5"/><circle cx="9" cy="23" r="3.6" fill="#1c1730"/><circle cx="21" cy="20" r="3.6" fill="#1c1730"/></svg>';
+  const SVG_MUSIC_OFF = '<svg viewBox="0 0 32 32" fill="none" stroke="#1c1730" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 22.5 L12.5 8 L24.5 5.5 L24.5 19.5" opacity="0.45"/><circle cx="9" cy="23" r="3.6" fill="#1c1730" opacity="0.45"/><circle cx="21" cy="20" r="3.6" fill="#1c1730" opacity="0.45"/><path d="M5.5 6.5 L26.5 25.5" stroke="#1c1730" stroke-width="3.2"/></svg>';
+  function updateMusicBtn() {
+    const btn = $("btnMusic");
+    if (!btn) return;
+    btn.innerHTML = musicMuted ? SVG_MUSIC_OFF : SVG_MUSIC_ON;
+    btn.title = musicMuted ? "Music: OFF" : "Music: ON";
+  }
+  function tryPlayBgm() {
+    if (!bgmEl || musicMuted) return;
+    bgmEl.volume = 0.34;
+    const p = bgmEl.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+  if ($("btnMusic")) {
+    updateMusicBtn();
+    $("btnMusic").addEventListener("click", () => {
+      musicMuted = !musicMuted;
+      try { localStorage.setItem(BGM_KEY, musicMuted ? "1" : "0"); } catch (_) {}
+      updateMusicBtn();
+      if (musicMuted) {
+        if (bgmEl) bgmEl.pause();
+      } else {
+        tryPlayBgm();
+      }
+    });
+  }
+  // Start music smoothly on first tap/click anywhere (browser autoplay rule)
+  function unlockBgmOnce() {
+    tryPlayBgm();
+    document.removeEventListener("pointerdown", unlockBgmOnce);
+    document.removeEventListener("keydown", unlockBgmOnce);
+  }
+  document.addEventListener("pointerdown", unlockBgmOnce);
+  document.addEventListener("keydown", unlockBgmOnce);
 })();
 </script>
 </body>
