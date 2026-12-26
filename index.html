@@ -797,6 +797,26 @@
       align-items: flex-start;
     }
   }
+
+  .editor-viewport {
+    overflow: hidden;
+    width: 100%;
+    padding: 2px 2px 4px;
+  }
+  @keyframes editorSlideNext {
+    0%   { opacity: 0.25; transform: translateX(64px); }
+    100% { opacity: 1;    transform: translateX(0); }
+  }
+  @keyframes editorSlidePrev {
+    0%   { opacity: 0.25; transform: translateX(-64px); }
+    100% { opacity: 1;    transform: translateX(0); }
+  }
+  .editor-list.slide-next {
+    animation: editorSlideNext 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .editor-list.slide-prev {
+    animation: editorSlidePrev 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 </style>
 </head>
 <body>
@@ -1036,7 +1056,7 @@
       </div>
     </div>
     <p style="margin:0;font-size:0.88rem;font-weight:600;opacity:0.8;">Upload format: 5 words per card separated by a blank line (lines starting with # are ignored).</p>
-    <div class="editor-list" id="editorList"></div>
+    <div class="editor-viewport"><div class="editor-list" id="editorList"></div></div>
     <div class="editor-pager" id="editorPager">
       <button type="button" class="mbtn white sm" id="btnEditorPrev">Prev</button>
       <span id="editorPageLabel" style="font-weight:700;font-size:0.9rem;">Page 1 / 5</span>
@@ -2154,14 +2174,27 @@
   }
 })();
 
+  function triggerEditorSlide(dir) {
+    const list = $("editorList");
+    if (!list) return;
+    list.classList.remove("slide-next", "slide-prev");
+    void list.offsetWidth;
+    list.classList.add(dir === "prev" ? "slide-prev" : "slide-next");
+  }
   if ($("btnEditorPrev")) $("btnEditorPrev").addEventListener("click", () => {
-    window.__editorPage = Math.max(0, (window.__editorPage || 0) - 1);
+    const cur = window.__editorPage || 0;
+    if (cur <= 0) return;
+    window.__editorPage = cur - 1;
     renderEditor();
+    triggerEditorSlide("prev");
   });
   if ($("btnEditorNext")) $("btnEditorNext").addEventListener("click", () => {
     const totalPages = Math.max(1, Math.ceil(allCards.length / 6));
-    window.__editorPage = Math.min(totalPages - 1, (window.__editorPage || 0) + 1);
+    const cur = window.__editorPage || 0;
+    if (cur >= totalPages - 1) return;
+    window.__editorPage = cur + 1;
     renderEditor();
+    triggerEditorSlide("next");
   });
 </script>
 </body>
