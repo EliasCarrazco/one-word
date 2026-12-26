@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ONE WORD — Bible Graffiti Party Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+
+  @font-face {
+    font-family: "SuperComic";
+    src: url("fonts/SuperComic.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+  }
+  :root {
+    --ink: #1a1510;
+    --cream: #fffdf5;
+    --yellow: #ffe14d;
+    --yellow-deep: #f4b400;
+    --cyan: #38d6f5;
+    --cyan-deep: #00a2c7;
+    --lime: #7ce650;
+    --lime-deep: #3ea825;
+    --orange: #ffa23a;
+    --orange-deep: #e86b00;
+    --coral: #ff6b6b;
+    --coral-deep: #d63636;
+    --purple: #c07bff;
+    --purple-deep: #8437d4;
+    --teal: #45d1bd;
+    --blue-hl: #5ab6ff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    color: var(--ink);
+    background-color: #f8f4e8;
+    background-image: url("images/bible-doodle-bg.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+  }
+
+  .bg-soften {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 250, 236, 0.08);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 18px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Sketchy double-outline top bar */
+  .top-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .hud-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 253, 245, 0.78);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 3.5px solid var(--ink);
+    border-radius: 18px 22px 17px 20px / 19px 16px 21px 17px;
+    padding: 6px 15px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    box-shadow: 3.5px 3.5px 0 var(--ink), inset 0 0 0 2px rgba(26,21,16,0.18);
+  }
+
+  .icon-btn-group { display: flex; align-items: center; gap: 8px; }
+
+  /* Circular 3D Cross-Hatched Sketch Buttons (stripes strictly on bottom 3D edge) */
+  .sq-btn {
+    position: relative;
+    width: 52px;
+    height: 54px;
+    padding: 0 0 8px 0;
+    border-radius: 50% 48% 51% 49% / 48% 50% 48% 50%;
+    border: 3px solid #1c1730;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #1c1730;
+    --btn-bg: var(--yellow);
+    --btn-edge: var(--yellow-deep);
+    background:
+      linear-gradient(var(--btn-bg), var(--btn-bg)) top / 100% calc(100% - 9px) no-repeat,
+      linear-gradient(#1c1730, #1c1730) 0 calc(100% - 9px) / 100% 3px no-repeat,
+      repeating-linear-gradient(125deg, #1c1730 0 1.6px, transparent 1.6px 5px) bottom / 100% 9px no-repeat,
+      var(--btn-edge);
+    box-shadow: 0 2px 0 rgba(28, 23, 48, 0.25);
+    transition: transform 0.08s ease;
+  }
+  .sq-btn svg { width: 24px; height: 24px; display: block; }
+  .sq-btn.cyan   { --btn-bg: var(--cyan);   --btn-edge: var(--cyan-deep); }
+  .sq-btn.pink   { --btn-bg: #ff8ae3;       --btn-edge: #d64eb8; }
+  .sq-btn.lime   { --btn-bg: var(--lime);   --btn-edge: var(--lime-deep); }
+  .sq-btn.orange { --btn-bg: var(--orange); --btn-edge: var(--orange-deep); }
+  .sq-btn.coral  { --btn-bg: var(--coral);  --btn-edge: var(--coral-deep); }
+  .sq-btn:hover  { transform: translateY(-2px); }
+  .sq-btn:active {
+    transform: translateY(4px);
+    padding-bottom: 3px;
+    background:
+      linear-gradient(var(--btn-bg), var(--btn-bg)) top / 100% calc(100% - 4px) no-repeat,
+      linear-gradient(#1c1730, #1c1730) 0 calc(100% - 4px) / 100% 2.5px no-repeat,
+      repeating-linear-gradient(125deg, #1c1730 0 1.6px, transparent 1.6px 5px) bottom / 100% 4px no-repeat,
+      var(--btn-edge);
+  }
+
+  /* Bubble Graffiti Logo */
+  .logo-wrap {
+    text-align: center;
+    margin: 4px 0 8px;
+  }
+  .graffiti-title {
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-size: clamp(3rem, 9vw, 5.4rem);
+    letter-spacing: 2px;
+    line-height: 0.96;
+    margin: 0;
+    display: inline-block;
+    background: linear-gradient(180deg, #ffe955 0%, #ffa033 52%, #ff5fa8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 3px var(--ink);
+    filter: drop-shadow(5px 5px 0 var(--ink));
+    transform: rotate(-1.5deg);
+  }
+  .graffiti-sub {
+    display: inline-block;
+    margin-top: 6px;
+    background: rgba(255, 253, 245, 0.80);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 3px 16px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  /* Bright Marker Sticker Panel — Semi-transparent so Bible doodles shine through */
+  .sticker-panel {
+    position: relative;
+    background: rgba(255, 253, 245, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 4.5px solid var(--ink);
+    border-radius: 26px 34px 28px 32px / 30px 24px 32px 26px;
+    padding: 22px 24px;
+    box-shadow: 7px 7px 0 var(--ink), inset 0 0 0 2.5px rgba(26,21,16,0.16);
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .sticker-panel::after {
+    content: "";
+    position: absolute;
+    inset: -3px -2px -2px -4px;
+    border: 2px solid var(--ink);
+    border-radius: 32px 25px 34px 26px / 24px 32px 26px 30px;
+    pointer-events: none;
+    opacity: 0.6;
+    transform: rotate(-0.35deg);
+  }
+  .sticker-panel.narrow { max-width: 640px; }
+
+  /* Hand-Drawn 3D Cross-Hatched Colored Sketch Buttons (stripes strictly on bottom 3D edge) */
+  .mbtn {
+    position: relative;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 1.7rem;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #1c1730;
+    border: 3px solid #1c1730;
+    border-radius: 14px 18px 15px 17px / 16px 14px 17px 15px;
+    padding: 11px 24px 19px;
+    cursor: pointer;
+    --btn-bg: var(--yellow);
+    --btn-edge: #e2b820;
+    background:
+      linear-gradient(var(--btn-bg), var(--btn-bg)) top / 100% calc(100% - 9px) no-repeat,
+      linear-gradient(#1c1730, #1c1730) 0 calc(100% - 9px) / 100% 3px no-repeat,
+      repeating-linear-gradient(125deg, #1c1730 0 1.8px, transparent 1.8px 5.2px) bottom / 100% 9px no-repeat,
+      var(--btn-edge);
+    box-shadow: 0 2px 0 rgba(28, 23, 48, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.08s ease;
+  }
+  .mbtn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .mbtn:hover:not(:disabled) { transform: translateY(-2px); }
+  .mbtn:active:not(:disabled) {
+    transform: translateY(4px);
+    padding-bottom: 14px;
+    background:
+      linear-gradient(var(--btn-bg), var(--btn-bg)) top / 100% calc(100% - 4px) no-repeat,
+      linear-gradient(#1c1730, #1c1730) 0 calc(100% - 4px) / 100% 2.5px no-repeat,
+      repeating-linear-gradient(125deg, #1c1730 0 1.8px, transparent 1.8px 5.2px) bottom / 100% 4px no-repeat,
+      var(--btn-edge);
+  }
+  .mbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .mbtn.yellow { --btn-bg: var(--yellow); --btn-edge: #e2b820; }
+  .mbtn.cyan   { --btn-bg: var(--cyan);   --btn-edge: #1cb2d1; }
+  .mbtn.lime   { --btn-bg: var(--lime);   --btn-edge: #58c22e; }
+  .mbtn.orange { --btn-bg: var(--orange); --btn-edge: #e07d14; }
+  .mbtn.coral  { --btn-bg: var(--coral);  --btn-edge: #de4545; }
+  .mbtn.purple { --btn-bg: var(--purple); --btn-edge: #9b52e3; }
+  .mbtn.white  { --btn-bg: rgba(255, 253, 245, 0.94); --btn-edge: #d8d2c0; }
+  .mbtn.lg { font-size: 1.98rem; padding: 13px 28px 22px; border-radius: 16px 20px 15px 19px / 18px 15px 20px 16px; }
+  .mbtn.sm { font-size: 1.28rem; padding: 7px 16px 14px; border-radius: 11px 14px 12px 13px / 13px 11px 14px 12px; border-width: 2.5px; }
+  .mbtn.sm {
+    background:
+      linear-gradient(var(--btn-bg), var(--btn-bg)) top / 100% calc(100% - 7px) no-repeat,
+      linear-gradient(#1c1730, #1c1730) 0 calc(100% - 7px) / 100% 2.5px no-repeat,
+      repeating-linear-gradient(125deg, #1c1730 0 1.6px, transparent 1.6px 4.8px) bottom / 100% 7px no-repeat,
+      var(--btn-edge);
+  }
+  .home-col .mbtn:nth-child(odd) { transform: rotate(-0.8deg); }
+  .home-col .mbtn:nth-child(even) { transform: rotate(0.7deg); }
+  .home-col .mbtn:hover:not(:disabled) { transform: translateY(-2px) rotate(0deg); }
+  .home-col .mbtn:active:not(:disabled) { transform: translateY(4px) rotate(0deg); }
+
+  /* Home grid matching Option 1 layout */
+  .home-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+  .home-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 5-Word Highlighter Card */
+  .word-card {
+    position: relative;
+    background: rgba(255, 253, 245, 0.78);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 4px solid var(--ink);
+    border-radius: 20px 26px 22px 24px / 24px 19px 25px 21px;
+    padding: 14px 16px;
+    box-shadow: 5px 5px 0 var(--ink);
+    min-width: 240px;
+  }
+  .word-card::after {
+    content: "";
+    position: absolute;
+    inset: -2px -3px -1px -1px;
+    border: 2px solid var(--ink);
+    border-radius: 24px 19px 26px 21px / 20px 25px 21px 24px;
+    pointer-events: none;
+    opacity: 0.65;
+    transform: rotate(0.6deg);
+  }
+  .word-card-head {
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .word-card-head .big { font-family: "SuperComic", "Fredoka", system-ui, sans-serif; font-weight: 400; font-size: 1.45rem; letter-spacing: 0.03em; display: block; color: #1c1730; }
+  .word-card-head .small { font-size: 0.78rem; opacity: 0.72; }
+
+  .word-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 4px 0;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    cursor: pointer;
+    text-align: left;
+  }
+  .word-slot:disabled { cursor: default; }
+  .word-num {
+    font-weight: 700;
+    font-size: 1.1rem;
+    min-width: 22px;
+    color: var(--ink);
+  }
+  .word-bar {
+    flex: 1;
+    padding: 7px 14px;
+    border-radius: 11px 16px 12px 15px / 14px 10px 15px 11px;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 1.38rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #1c1730;
+    border: 2.8px solid #1c1730;
+    box-shadow: 0 4px 0 #1c1730;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+    text-align: center;
+  }
+  .word-slot:not(:disabled):hover .word-bar { transform: scale(1.03); }
+  .hl-0 { background: var(--blue-hl); }
+  .hl-1 { background: var(--teal); }
+  .hl-2 { background: var(--purple); }
+  .hl-3 { background: var(--yellow); }
+  .hl-4 { background: var(--orange); }
+  .word-slot.dimmed { opacity: 0.35; }
+  .word-slot.chosen .word-bar {
+    border-width: 3.5px;
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: scale(1.04);
+  }
+
+  /* Forms & inputs */
+  .field-label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .sketch-input {
+    width: 100%;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 1.02rem;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 3px solid var(--ink);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--ink);
+    box-shadow: inset 0 2px 0 rgba(0,0,0,0.06);
+    outline: none;
+  }
+  .sketch-input:focus { border-color: var(--cyan-deep); box-shadow: 0 0 0 3px rgba(56,214,245,0.4); }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .opt-pill {
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 3px solid var(--ink);
+    border-radius: 16px 22px 18px 20px / 20px 16px 22px 18px;
+    padding: 6px 15px;
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 2.5px 2.5px 0 var(--ink);
+  }
+  .opt-pill.active { background: var(--yellow); }
+
+  .est-banner {
+    background: rgba(255, 244, 184, 0.82);
+    border: 3px dashed var(--ink);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+
+  /* Players / Clues chips */
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .roster-chip {
+    background: rgba(255, 255, 255, 0.82);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--cyan);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 1px 7px;
+  }
+  .tag.guesser { background: var(--yellow); }
+  .tag.done { background: var(--lime); }
+
+  .room-code-box {
+    text-align: center;
+    background: rgba(255, 248, 200, 0.82);
+    border: 4px dashed var(--ink);
+    border-radius: 18px;
+    padding: 12px 16px;
+    font-family: "SuperComic", "Fredoka", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: clamp(2.2rem, 6.5vw, 3.3rem);
+    letter-spacing: 0.18em;
+    color: var(--ink);
+  }
+
+  .clues-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .clue-card {
+    background: rgba(255, 255, 255, 0.84);
+    border: 3.5px solid var(--ink);
+    border-radius: 16px;
+    padding: 12px 10px;
+    text-align: center;
+    box-shadow: 4px 4px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  .clue-card.static { cursor: default; }
+  .clue-card:not(.static):hover { transform: translateY(-2px); }
+  .clue-card .who { font-size: 0.78rem; font-weight: 700; opacity: 0.7; text-transform: uppercase; }
+  .clue-card .word { font-family: "SuperComic", "Fredoka", system-ui, sans-serif; font-size: 1.75rem; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 4px; color: #1c1730; }
+  .clue-card.cancelled {
+    background: #ffe0e0;
+    opacity: 0.72;
+  }
+  .clue-card.cancelled .word {
+    text-decoration: line-through;
+    color: var(--coral-deep);
+  }
+  .clue-card .cancel-note {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: var(--coral);
+    color: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+
+  .editor-list {
+    max-height: 440px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+    padding-right: 4px;
+  }
+  .editor-item {
+    background: rgba(255, 255, 255, 0.82);
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .word-pill-mini {
+    display: inline-block;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 2px 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin: 2px 3px 2px 0;
+    text-transform: uppercase;
+  }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,21,16,0.48);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--yellow);
+    border: 3.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 9px 22px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    box-shadow: 4px 4px 0 var(--ink);
+    z-index: 80;
+  }
+
+  .error-text {
+    color: var(--coral-deep);
+    font-weight: 700;
+    text-align: center;
+    margin: 8px 0 0;
+  }
+
+  .result-banner {
+    border: 4px solid var(--ink);
+    border-radius: 20px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 5px 5px 0 var(--ink);
+    margin: 10px 0;
+  }
+  .result-banner.win { background: rgba(194, 255, 158, 0.86); }
+  .result-banner.miss { background: rgba(255, 189, 189, 0.86); }
+  .result-banner.pass { background: rgba(255, 240, 166, 0.86); }
+
+  @media (max-width: 780px) {
+    .home-grid { grid-template-columns: 1fr; }
+    .word-card { min-width: 0; }
+    .sticker-panel { padding: 16px; border-radius: 22px; }
+  }
+
+  /* 5+5 Two-column player layout (Col 1: players 1-5, Col 2: players 6-10) */
+  .setup-top-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 6px;
+  }
+  .players-2x5 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    gap: 5px 12px;
+    margin-bottom: 8px !important;
+  }
+  .players-2x5 .sketch-input {
+    padding: 4px 10px;
+    font-size: 0.88rem;
+    height: 32px;
+    border-radius: 11px;
+    border-width: 2.5px;
+  }
+  .players-2x5 .sq-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 0 5px 0 !important;
+    border-width: 2.5px !important;
+    font-size: 0.85rem !important;
+  }
+  .players-2x5 .mbtn.sm {
+    padding: 4px 9px 9px;
+    font-size: 0.92rem;
+  }
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    gap: 5px 10px;
+  }
+  .roster-chip {
+    padding: 4px 10px;
+    font-size: 0.88rem;
+    border-radius: 11px;
+  }
+  .opt-pill {
+    padding: 4px 12px;
+    font-size: 0.84rem;
+    border-width: 2.5px;
+  }
+  .field-label {
+    font-size: 0.76rem;
+    margin-bottom: 3px;
+  }
+  .editor-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  /* Absolute Zero-Scroll PC Fit: NO screen scrolling, NO menu scrolling anywhere */
+  @media (min-width: 781px) {
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+    }
+    .app-shell {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      padding: 8px 14px 12px;
+      justify-content: space-between;
+    }
+    .top-hud {
+      margin-bottom: 2px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .sq-btn {
+      width: 44px;
+      height: 46px;
+      padding: 0 0 7px 0;
+    }
+    .sq-btn svg {
+      width: 21px;
+      height: 21px;
+    }
+    .hud-pill {
+      padding: 4px 12px;
+      font-size: 0.86rem;
+    }
+    .logo-wrap {
+      margin: auto 0 12px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .graffiti-title {
+      font-size: clamp(3.1rem, 7vw, 4.9rem);
+      line-height: 0.92;
+      -webkit-text-stroke: 3px var(--ink);
+      filter: drop-shadow(5px 5px 0 var(--ink));
+    }
+    .graffiti-sub {
+      margin-top: 0;
+      padding: 3px 16px;
+      font-size: 0.84rem;
+    }
+    .sticker-panel {
+      flex: 0 0 auto;
+      overflow: visible !important;
+      max-height: none !important;
+      padding: 12px 18px;
+      margin: 0 auto auto;
+    }
+    .sticker-panel::after {
+      inset: -3px;
+    }
+    .sticker-panel.narrow {
+      max-width: 800px;
+    }
+    #viewLocalSetup h2,
+    #viewOnline h2,
+    #viewGame h2,
+    #viewEditor h2,
+    #viewGameOver h2 {
+      margin: 0 0 6px !important;
+      font-size: 1.32rem !important;
+    }
+    #viewEditor {
+      max-width: 960px;
+    }
+    .editor-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
+      max-height: none !important;
+      overflow: visible !important;
+      margin-top: 8px;
+      padding-right: 0;
+    }
+    .editor-item {
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+    .word-pill-mini {
+      padding: 1px 6px;
+      font-size: 0.76rem;
+    }
+    .word-card {
+      padding: 9px 13px;
+    }
+    .word-bar {
+      padding: 4px 12px;
+      font-size: 1.18rem;
+    }
+    .word-slot {
+      padding: 2px 0;
+    }
+    .mbtn {
+      padding: 7px 18px 13px;
+      font-size: 1.16rem;
+    }
+    .mbtn.lg {
+      padding: 8px 22px 15px;
+      font-size: 1.32rem;
+    }
+    .mbtn.sm {
+      padding: 5px 12px 11px;
+      font-size: 0.92rem;
+    }
+    .est-banner {
+      padding: 4px 10px;
+      font-size: 0.84rem;
+    }
+    .modal-backdrop .sticker-panel {
+      overflow: visible !important;
+      max-height: none !important;
+      padding: 14px 18px;
+    }
+    .clues-grid {
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .clue-card {
+      padding: 8px 8px;
+    }
+    .clue-card .word {
+      font-size: 1.45rem;
+    }
+    .result-banner {
+      padding: 10px;
+      margin: 6px 0;
+    }
+    .room-code-box {
+      padding: 8px 12px;
+      font-size: clamp(1.7rem, 4.5vw, 2.5rem);
+    }
+  }
+  @media (max-width: 780px) {
+    .players-2x5,
+    .roster-grid {
+      grid-template-columns: 1fr;
+      grid-auto-flow: row;
+      grid-template-rows: none;
+    }
+    .setup-top-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="bg-soften"></div>
+
+<div class="app-shell">
+  <!-- TOP HUD -->
+  <header class="top-hud">
+    <div class="hud-pill" id="hudStatus">
+      <span id="hudRound">30 CARDS</span>
+      <span>•</span>
+      <span id="hudScore">SCORE: 0</span>
+      <span id="hudTimerWrap" class="hidden">• <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1a1510" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:2px;" aria-hidden="true"><circle cx="12" cy="13.5" r="7.2"/><path d="M9.5 3.5 L14.5 3.5"/><path d="M12 3.5 L12 6.3"/><path d="M12 13.5 L15.2 10.5"/></svg><span id="hudTimer">60s</span></span>
+      <span id="hudRoomWrap" class="hidden">• ROOM <strong id="hudRoomCode">-----</strong></span>
+    </div>
+    <div class="icon-btn-group">
+      <button type="button" class="sq-btn pink" id="btnSound" title="Toggle Sound" aria-label="Toggle Sound"><svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L11 12 L18.5 6.5 L19 25.5 L11.2 20 L5.2 19.5 Z" fill="#1a1510"/><path d="M22.8 11.5 C25 13.8 25 18.2 22.8 20.5"/><path d="M26.2 8.2 C29.8 12.2 29.8 19.8 26.2 23.8"/></svg></button>
+      <button type="button" class="sq-btn cyan hidden" id="btnLeaveTop" title="Leave Game" aria-label="Leave Game"><svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5 L16 5.2 L27.5 15.2" stroke-width="3.2"/><path d="M8.2 14.5 L8.5 26.2 L23.8 26 L24 14.2" fill="#1a1510"/><path d="M13.5 26.2 L13.7 19.2 C13.7 18.2 18.3 18.2 18.3 19.2 L18.5 26" fill="#38d6f5" stroke="#1a1510" stroke-width="2.2"/></svg></button>
+    </div>
+  </header>
+
+  <!-- LOGO -->
+  <div class="logo-wrap" id="logoWrap">
+    <h1 class="graffiti-title">ONE WORD</h1>
+    <div><span class="graffiti-sub">Bible Party Game!</span></div>
+  </div>
+
+  <!-- VIEW 1: HOME MENU (Option 1 Sticker Layout) -->
+  <section id="viewHome" class="sticker-panel">
+    <div class="home-grid">
+      <div class="home-col">
+        <button type="button" class="mbtn yellow lg" id="btnGoLocal">Play</button>
+        <button type="button" class="mbtn cyan lg" id="btnGoOnline">Online</button>
+      </div>
+
+      <div class="word-card" aria-label="Sample card">
+        <div class="word-card-head">
+          <span class="big">Current Card</span>
+          <span class="small">Guess the word!</span>
+        </div>
+        <div class="word-slot"><span class="word-num">1.</span><span class="word-bar hl-0">ARK</span></div>
+        <div class="word-slot"><span class="word-num">2.</span><span class="word-bar hl-1">DOVE</span></div>
+        <div class="word-slot"><span class="word-num">3.</span><span class="word-bar hl-2">GRACE</span></div>
+        <div class="word-slot"><span class="word-num">4.</span><span class="word-bar hl-3">CROWN</span></div>
+        <div class="word-slot"><span class="word-num">5.</span><span class="word-bar hl-4">LION</span></div>
+      </div>
+
+      <div class="home-col">
+        <button type="button" class="mbtn lime lg" id="btnQuickStart">Start</button>
+        <button type="button" class="mbtn orange lg" id="btnGoEditor">Words</button>
+        <button type="button" class="mbtn coral lg" id="btnRules">Rules</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: LOCAL SETUP -->
+  <section id="viewLocalSetup" class="sticker-panel narrow hidden">
+    <h2 style="margin:0 0 12px;text-align:center;font-size:1.7rem;">Local Setup (Pass-the-Device)</h2>
+
+    <div class="setup-top-row">
+      <div>
+        <label class="field-label">Turns Per Player</label>
+        <div class="pill-row" id="localTurnsRow">
+          <button type="button" class="opt-pill" data-turns="2">2 Turns</button>
+          <button type="button" class="opt-pill active" data-turns="3">3 Turns</button>
+          <button type="button" class="opt-pill" data-turns="4">4 Turns</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">Round Timer</label>
+        <div class="pill-row">
+          <button type="button" class="opt-pill active" id="btnLocalTimerOn">60s Timer</button>
+          <button type="button" class="opt-pill" id="btnLocalTimerOff">No Timer</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <label class="field-label" style="margin:0;">Players (<span id="localPlayerCount">5</span>)</label>
+      <button type="button" class="mbtn cyan sm" id="btnAddLocalPlayer">+ Add Player</button>
+    </div>
+    <div id="localPlayersList" class="players-2x5" style="margin-bottom:10px;"></div>
+
+    <div class="est-banner" id="localEstBanner">5 players × 3 turns = 15 rounds (~15 min game)</div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+      <button type="button" class="mbtn lime lg" id="btnStartLocal">Start Game!</button>
+      <button type="button" class="mbtn white" id="btnLocalBack">Back</button>
+    </div>
+  </section>
+
+  <!-- VIEW 3: ONLINE LOBBY -->
+  <section id="viewOnline" class="sticker-panel narrow hidden">
+    <h2 style="margin:0 0 10px;text-align:center;font-size:1.7rem;">Online Room</h2>
+
+    <div style="margin-bottom:12px;">
+      <label class="field-label" for="inputMyName">Your Name</label>
+      <input type="text" id="inputMyName" class="sketch-input" maxlength="20" placeholder="Enter your name" />
+    </div>
+
+    <div id="onlineChoiceBox" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div style="background:rgba(255,255,255,0.82);border:3px solid var(--ink);border-radius:16px;padding:12px;text-align:center;">
+        <div style="font-weight:700;margin-bottom:8px;text-transform:uppercase;">Host a Room</div>
+        <button type="button" class="mbtn yellow" id="btnHostRoom" style="width:100%;">Create Code</button>
+      </div>
+      <div style="background:rgba(255,255,255,0.82);border:3px solid var(--ink);border-radius:16px;padding:12px;text-align:center;">
+        <div style="font-weight:700;margin-bottom:8px;text-transform:uppercase;">Join a Room</div>
+        <input type="text" id="inputJoinCode" class="sketch-input" maxlength="6" placeholder="CODE" style="text-align:center;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:8px;" />
+        <button type="button" class="mbtn cyan" id="btnJoinRoom" style="width:100%;">Join</button>
+      </div>
+    </div>
+
+    <div id="onlineRoomBox" class="hidden" style="margin-top:10px;">
+      <div class="room-code-box" id="displayRoomCode">-----</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0;">
+        <button type="button" class="mbtn yellow sm" id="btnCopyCode">Copy Code</button>
+        <button type="button" class="mbtn cyan sm" id="btnCopyLink">Copy Invite Link</button>
+      </div>
+
+      <div id="hostSettingsBox" class="hidden" style="margin:12px 0;">
+        <label class="field-label">Turns Per Player</label>
+        <div class="pill-row" id="onlineTurnsRow" style="margin-bottom:10px;">
+          <button type="button" class="opt-pill" data-turns="2">2 Turns Each</button>
+          <button type="button" class="opt-pill active" data-turns="3">3 Turns Each</button>
+          <button type="button" class="opt-pill" data-turns="4">4 Turns Each</button>
+        </div>
+        <div class="pill-row">
+          <button type="button" class="opt-pill active" id="btnOnlineTimerOn">60s Timer</button>
+          <button type="button" class="opt-pill" id="btnOnlineTimerOff">No Timer</button>
+        </div>
+      </div>
+
+      <div class="est-banner" id="onlineEstBanner" style="margin-bottom:12px;">Waiting for players...</div>
+      <div class="roster-grid" id="onlineRoster" style="margin-bottom:14px;"></div>
+
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="mbtn lime lg hidden" id="btnHostStartOnline" disabled>Start Game</button>
+        <span id="guestWaitBanner" class="hud-pill hidden">Waiting for host to start...</span>
+        <button type="button" class="mbtn coral" id="btnLeaveLobby">Leave Room</button>
+      </div>
+    </div>
+
+    <p class="error-text hidden" id="onlineError"></p>
+    <div style="text-align:center;margin-top:14px;">
+      <button type="button" class="mbtn white sm" id="btnOnlineBack">← Back to Menu</button>
+    </div>
+  </section>
+
+  <!-- VIEW 4: ACTIVE GAME -->
+  <section id="viewGame" class="sticker-panel narrow hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <span class="tag guesser" id="gameRoleBadge" style="font-size:0.85rem;padding:4px 12px;">Guesser: Player 1</span>
+      <span style="font-weight:700;font-size:0.9rem;" id="gameStageBadge">Pick a number (1–5)</span>
+    </div>
+
+    <!-- Stage: Privacy handoff (local only) -->
+    <div id="stageHandoff" class="hidden" style="text-align:center;padding:18px 8px;">
+      <h2 id="handoffTitle" style="font-size:1.8rem;margin:0 0 8px;">Pass to Player 2!</h2>
+      <p id="handoffSub" style="font-weight:600;margin:0 0 18px;">No peeking at the previous screen!</p>
+      <button type="button" class="mbtn lime lg" id="btnHandoffReady">I'm Ready!</button>
+    </div>
+
+    <!-- Stage: Pick word number (1-5) -->
+    <div id="stagePick" class="hidden" style="text-align:center;">
+      <h2 id="pickHeading" style="margin:0 0 10px;">Pick a word number (1–5)!</h2>
+      <div class="word-card" style="max-width:340px;margin:0 auto 14px;" id="pickCard"></div>
+      <button type="button" class="mbtn yellow" id="btnPickRandom">Pick Random</button>
+    </div>
+
+    <!-- Stage: Write clues -->
+    <div id="stageClues" class="hidden" style="text-align:center;">
+      <div id="guesserWaitClues" class="hidden" style="padding:18px 8px;">
+        <h2 style="margin:0 0 8px;">Look away! 👀</h2>
+        <p style="font-weight:600;margin:0 0 12px;">Your team is writing ONE-word clues right now.</p>
+        <div class="roster-grid" id="clueProgressGrid"></div>
+      </div>
+
+      <div id="giverWriteClue" class="hidden">
+        <p style="font-weight:700;margin:0 0 6px;text-transform:uppercase;font-size:0.88rem;" id="giverPrompt">Write 1 clue word for:</p>
+        <div class="word-card" style="max-width:320px;margin:0 auto 12px;" id="secretCardDisplay"></div>
+        <div style="max-width:360px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <input type="text" id="inputClue" class="sketch-input" maxlength="24" placeholder="One word only!" style="text-align:center;font-size:1.2rem;text-transform:uppercase;" />
+          <button type="button" class="mbtn lime" id="btnSubmitClue" style="width:100%;">Submit Clue ✓</button>
+        </div>
+        <p class="error-text hidden" id="clueError"></p>
+        <div class="roster-grid hidden" id="clueSubmittedStatus" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Stage: Review & cancel duplicate/similar clues -->
+    <div id="stageReview" class="hidden" style="text-align:center;">
+      <h2 style="margin:0 0 6px;">Check for Duplicate Clues!</h2>
+      <p style="font-weight:600;margin:0 0 10px;font-size:0.95rem;" id="reviewSub">Exact duplicates are crossed out automatically. Tap any close match to cancel it too!</p>
+      <div class="clues-grid" id="reviewCluesGrid"></div>
+      <button type="button" class="mbtn lime lg" id="btnSendClues">Show Clues to Guesser →</button>
+    </div>
+
+    <!-- Stage: Guess -->
+    <div id="stageGuess" class="hidden" style="text-align:center;">
+      <h2 id="guessHeading" style="margin:0 0 6px;">Guess the Secret Word!</h2>
+      <div class="clues-grid" id="guessCluesGrid"></div>
+      <div id="guessInputArea" style="max-width:380px;margin:12px auto 0;">
+        <input type="text" id="inputGuess" class="sketch-input" maxlength="30" placeholder="Type your guess!" style="text-align:center;font-size:1.25rem;text-transform:uppercase;margin-bottom:10px;" />
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="mbtn lime" id="btnSubmitGuess">Submit Guess ✓</button>
+          <button type="button" class="mbtn orange" id="btnPassGuess">Pass</button>
+        </div>
+      </div>
+      <p id="nonGuesserWatchNote" class="hud-pill hidden" style="margin-top:12px;">Watching the guesser decide...</p>
+    </div>
+
+    <!-- Stage: Result -->
+    <div id="stageResult" class="hidden" style="text-align:center;">
+      <div class="result-banner win" id="resultBanner">
+        <h2 id="resultTitle" style="margin:0 0 4px;font-size:2rem;">Got It!</h2>
+        <p id="resultDetail" style="margin:0;font-weight:700;font-size:1.1rem;"></p>
+      </div>
+      <div class="clues-grid" id="resultCluesGrid"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="mbtn yellow sm hidden" id="btnOverrideRight">Count It Right ✓</button>
+        <button type="button" class="mbtn lime lg" id="btnNextRound">Next Round →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: WORD BANK EDITOR (.txt upload / download) -->
+  <section id="viewEditor" class="sticker-panel hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <h2 style="margin:0;">Card Bank (<span id="editorCount">30</span> Cards × 5 Words)</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="mbtn lime sm" id="btnAddCard">+ Add Card</button>
+        <button type="button" class="mbtn yellow sm" id="btnDownloadTxt">Download TXT</button>
+        <button type="button" class="mbtn cyan sm" id="btnUploadTxt">Upload TXT</button>
+        <input type="file" id="fileUploadTxt" accept=".txt,text/plain" class="hidden" />
+        <button type="button" class="mbtn orange sm" id="btnResetCards">Reset 30</button>
+        <button type="button" class="mbtn white sm" id="btnEditorBack">Back</button>
+      </div>
+    </div>
+    <p style="margin:0;font-size:0.88rem;font-weight:600;opacity:0.8;">Upload format: 5 words per card separated by a blank line (lines starting with # are ignored).</p>
+    <div class="editor-list" id="editorList"></div>
+    <div class="editor-pager" id="editorPager">
+      <button type="button" class="mbtn white sm" id="btnEditorPrev">Prev</button>
+      <span id="editorPageLabel" style="font-weight:700;font-size:0.9rem;">Page 1 / 5</span>
+      <button type="button" class="mbtn white sm" id="btnEditorNext">Next</button>
+    </div>
+  </section>
+
+  <!-- VIEW 6: GAME OVER -->
+  <section id="viewGameOver" class="sticker-panel narrow hidden" style="text-align:center;">
+    <h2 class="graffiti-title" style="font-size:clamp(2.2rem,6vw,3.4rem);margin-bottom:6px;">Game Over!</h2>
+    <div style="font-size:2.4rem;font-weight:700;margin:8px 0;" id="finalScoreText">12 / 15</div>
+    <div class="est-banner" id="finalRankText" style="font-size:1.15rem;margin-bottom:16px;">Hall of Fame Teamwork!</div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="mbtn lime lg" id="btnPlayAgain">Play Again</button>
+      <button type="button" class="mbtn yellow lg" id="btnGameOverHome">Main Menu</button>
+    </div>
+  </section>
+</div>
+
+<!-- MODALS -->
+<div id="modalRules" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sticker-panel narrow">
+    <h2 style="margin:0 0 10px;">How to Play One Word</h2>
+    <ol style="font-weight:600;line-height:1.6;padding-left:20px;margin:0 0 16px;">
+      <li>One player is the <strong>Guesser</strong> each round and picks a number (1–5).</li>
+      <li>Everyone else sees the secret word and writes <strong>one single clue word</strong>.</li>
+      <li><strong>Duplicate clues cancel out!</strong> Close matches can be tapped to cancel too.</li>
+      <li>The Guesser tries to guess the secret word from the remaining clues (or passes).</li>
+      <li>Work together for the highest score across all rounds!</li>
+    </ol>
+    <div style="text-align:center;">
+      <button type="button" class="mbtn yellow" id="btnCloseRules">Got It!</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalCardEdit" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sticker-panel narrow">
+    <h2 id="modalCardTitle" style="margin:0 0 10px;">Edit Card (5 Words)</h2>
+    <div id="modalCardInputs" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button type="button" class="mbtn white sm" id="btnCardCancel">Cancel</button>
+      <button type="button" class="mbtn lime sm" id="btnCardSave">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalConfirm" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sticker-panel narrow" style="max-width:420px;text-align:center;">
+    <h2 id="confirmTitle" style="margin:0 0 8px;">Are you sure?</h2>
+    <p id="confirmBody" style="font-weight:600;margin:0 0 16px;"></p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button type="button" class="mbtn white sm" id="btnConfirmNo">Cancel</button>
+      <button type="button" class="mbtn coral sm" id="btnConfirmYes">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "one-word-cards-v1";
+  const ROOM_PREFIX = "oneword-bible-v1-";
+  const DEFAULT_CARDS = [["Ark", "Dove", "Grace", "Crown", "Lion"], ["Cross", "Bread", "Lamb", "Light", "Peace"], ["Moses", "Staff", "Bush", "Plague", "Sinai"], ["David", "Sling", "Goliath", "Harp", "King"], ["Noah", "Flood", "Rainbow", "Wood", "Animal"], ["Jonah", "Whale", "Storm", "Tarshish", "Fish"], ["Daniel", "Den", "Dream", "Statue", "Pray"], ["Esther", "Queen", "Feast", "Courage", "Haman"], ["Ruth", "Wheat", "Field", "Boaz", "Loyal"], ["Peter", "Rock", "Boat", "Rooster", "Keys"], ["Paul", "Letter", "Road", "Prison", "Chain"], ["Mary", "Manger", "Star", "Angel", "Donkey"], ["Joseph", "Coat", "Egypt", "Grain", "Prison"], ["Elijah", "Fire", "Chariot", "Raven", "Rain"], ["Genesis", "Eden", "Tree", "River", "Clay"], ["Exodus", "Manna", "Quail", "Sea", "Tent"], ["Psalms", "Song", "Shepherd", "Valley", "Praise"], ["Armor", "Shield", "Helmet", "Sword", "Belt"], ["Faith", "Hope", "Love", "Joy", "Mercy"], ["Church", "Steeple", "Choir", "Pulpit", "Hymn"], ["Easter", "Tomb", "Stone", "Sunrise", "Risen"], ["Christmas", "Bethlehem", "Shepherd", "Gold", "Gift"], ["Sabbath", "Rest", "Seventh", "Sun", "Bless"], ["Bible", "Scroll", "Verse", "Ink", "Truth"], ["Vine", "Grape", "Branch", "Fruit", "Seed"], ["Oil", "Lamp", "Wick", "Flame", "Path"], ["Jordan", "Baptism", "Water", "Bank", "Dove"], ["Temple", "Altar", "Gold", "Candle", "Wall"], ["Miracle", "Wine", "Feast", "Touch", "Heal"], ["Heaven", "Pearl", "Gate", "Trumpet", "Cloud"]];
+  const $ = id => document.getElementById(id);
+
+  // Sound manager (Web Audio API - works 100% offline)
+  let muted = false;
+  let audioCtx = null;
+  function tone(freq, dur = 0.12, type = "triangle", vol = 0.14, delay = 0) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    } catch (_) {}
+  }
+  const sfx = {
+    click: () => tone(520, 0.07, "square", 0.07),
+    submit: () => { tone(440, 0.08, "triangle", 0.11); tone(660, 0.1, "triangle", 0.11, 0.07); },
+    win: () => { tone(523, 0.12, "triangle", 0.14); tone(659, 0.12, "triangle", 0.14, 0.1); tone(784, 0.22, "triangle", 0.16, 0.2); },
+    miss: () => { tone(240, 0.18, "sawtooth", 0.1); tone(180, 0.26, "sawtooth", 0.1, 0.15); },
+    cancel: () => tone(300, 0.1, "square", 0.06),
+  };
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add("hidden"), 2300);
+  }
+
+  let confirmCb = null;
+  function askConfirm(title, body, cb) {
+    $("confirmTitle").textContent = title;
+    $("confirmBody").textContent = body;
+    confirmCb = cb;
+    $("modalConfirm").classList.remove("hidden");
+  }
+
+  // Cards persistence & TXT import/export
+  function loadCards() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (_) {}
+    return DEFAULT_CARDS.map(c => c.slice());
+  }
+  function saveCards(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  let allCards = loadCards();
+
+  function normalizeWord(w) {
+    return String(w || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, "");
+  }
+  function shuffle(arr) {
+    const c = arr.slice();
+    for (let i = c.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [c[i], c[j]] = [c[j], c[i]];
+    }
+    return c;
+  }
+
+  // App state
+  let mode = "local"; // "local" | "online"
+  let netRole = null; // null | "host" | "guest"
+  let peer = null;
+  let hostConn = null;
+  let guestConns = new Map();
+  let roomCode = "";
+  let myPeerId = "host";
+  let lobbyPlayers = []; // { id, name }
+
+  let localNames = ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5"];
+  let turnsPerPlayer = 3;
+  let timerEnabled = true;
+  let timerSeconds = 60;
+  let timerHandle = null;
+
+  let game = {
+    players: [],
+    deck: [],
+    roundIndex: 0,
+    totalRounds: 15,
+    score: 0,
+    guesserIdx: 0,
+    stage: "pick", // "handoff" | "pick" | "clues" | "review" | "guess" | "result" | "gameover"
+    currentCard: [],
+    chosenSlot: -1,
+    clues: [], // { playerId, name, text, cancelled, autoDup }
+    guessText: "",
+    outcome: "", // "win" | "miss" | "pass"
+    localGiverCursor: 0,
+    handoffTarget: "",
+    handoffNextStage: "",
+  };
+
+  let currentView = "viewHome";
+  function showView(id) {
+    currentView = id;
+    ["viewHome", "viewLocalSetup", "viewOnline", "viewGame", "viewEditor", "viewGameOver"].forEach(v => {
+      $(v).classList.toggle("hidden", v !== id);
+    });
+    const inGame = id === "viewGame" || id === "viewGameOver";
+    $("btnLeaveTop").classList.toggle("hidden", !inGame);
+    $("logoWrap").classList.toggle("hidden", id === "viewGame" || id === "viewEditor");
+    updateHud();
+    if (id === "viewEditor") renderEditor();
+  }
+
+  function updateHud() {
+    if (currentView === "viewGame" || currentView === "viewGameOver") {
+      $("hudRound").textContent = `ROUND ${Math.min(game.roundIndex + 1, game.totalRounds)} / ${game.totalRounds}`;
+      $("hudScore").textContent = `SCORE: ${game.score}`;
+    } else {
+      $("hudRound").textContent = `${allCards.length} CARDS`;
+      $("hudScore").textContent = `${turnsPerPlayer} TURNS EACH`;
+    }
+    const showTimer = timerEnabled && currentView === "viewGame" && (game.stage === "clues" || game.stage === "guess");
+    $("hudTimerWrap").classList.toggle("hidden", !showTimer);
+    $("hudTimer").textContent = `${timerSeconds}s`;
+    const showRoom = Boolean(roomCode) && (currentView === "viewOnline" || currentView === "viewGame" || currentView === "viewGameOver");
+    $("hudRoomWrap").classList.toggle("hidden", !showRoom);
+    if (showRoom) $("hudRoomCode").textContent = roomCode;
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (!timerEnabled) { updateHud(); return; }
+    timerSeconds = 60;
+    updateHud();
+    timerHandle = setInterval(() => {
+      timerSeconds = Math.max(0, timerSeconds - 1);
+      updateHud();
+      if (timerSeconds <= 0) {
+        stopTimer();
+        if (mode === "online" && netRole === "guest") return;
+        if (game.stage === "clues") {
+          finalizeCluesToReview();
+        } else if (game.stage === "guess") {
+          resolveGuess("pass", "");
+        }
+      }
+    }, 1000);
+  }
+  function stopTimer() {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  }
+
+  // Local setup UI
+  function renderLocalSetup() {
+    document.querySelectorAll("#localTurnsRow .opt-pill").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.turns) === turnsPerPlayer);
+    });
+    $("btnLocalTimerOn").classList.toggle("active", timerEnabled);
+    $("btnLocalTimerOff").classList.toggle("active", !timerEnabled);
+    $("localPlayerCount").textContent = localNames.length;
+    const total = localNames.length * turnsPerPlayer;
+    $("localEstBanner").textContent = `${localNames.length} players × ${turnsPerPlayer} turns = ${total} rounds (~${total} min game)`;
+
+    const list = $("localPlayersList");
+    list.innerHTML = "";
+    localNames.forEach((n, idx) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;align-items:center;";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "sketch-input";
+      inp.maxLength = 20;
+      inp.value = n;
+      inp.placeholder = `Player ${idx + 1}`;
+      inp.addEventListener("input", e => { localNames[idx] = e.target.value; });
+      row.appendChild(inp);
+      if (localNames.length > 2) {
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "sq-btn coral";
+        rm.style.cssText = "width:40px;height:40px;font-size:1rem;flex-shrink:0;";
+        rm.textContent = "✕";
+        rm.addEventListener("click", () => {
+          localNames.splice(idx, 1);
+          renderLocalSetup();
+        });
+        row.appendChild(rm);
+      }
+      list.appendChild(row);
+    });
+  }
+
+  // Helper: duplicate check
+  function markAutoDuplicates(clues) {
+    const counts = {};
+    clues.forEach(c => {
+      const k = normalizeWord(c.text);
+      if (k) counts[k] = (counts[k] || 0) + 1;
+    });
+    clues.forEach(c => {
+      const k = normalizeWord(c.text);
+      const isDup = k && counts[k] > 1;
+      c.autoDup = isDup;
+      if (isDup) c.cancelled = true;
+    });
+  }
+
+  function startMatch(players) {
+    if (!allCards.length) {
+      toast("Add at least 1 card first!");
+      showView("viewEditor");
+      return;
+    }
+    const totalRounds = players.length * turnsPerPlayer;
+    const deck = [];
+    while (deck.length < totalRounds) {
+      deck.push(...shuffle(allCards));
+    }
+    game = {
+      players,
+      deck: deck.slice(0, totalRounds),
+      roundIndex: 0,
+      totalRounds,
+      score: 0,
+      guesserIdx: 0,
+      stage: "pick",
+      currentCard: deck[0].slice(),
+      chosenSlot: -1,
+      clues: [],
+      guessText: "",
+      outcome: "",
+      localGiverCursor: 0,
+      handoffTarget: "",
+      handoffNextStage: "",
+    };
+    showView("viewGame");
+    if (mode === "local") {
+      showHandoff(players[0].name, "You're the Guesser! Pick a number 1–5.", "pick");
+    } else {
+      renderGame();
+      broadcastState();
+    }
+  }
+
+  function showHandoff(name, sub, nextStage) {
+    game.handoffTarget = name;
+    game.handoffNextStage = nextStage;
+    game.stage = "handoff";
+    renderGame();
+  }
+
+  function localGiverIndices() {
+    return game.players.map((_, i) => i).filter(i => i !== game.guesserIdx);
+  }
+
+  function chooseWordSlot(slotIdx) {
+    if (mode === "online" && netRole === "guest" && !isMyGuesserTurn()) {
+      return;
+    }
+    if (mode === "online" && netRole === "guest") {
+      hostConn.send({ type: "PICK_SLOT", slot: slotIdx });
+      return;
+    }
+    sfx.submit();
+    game.chosenSlot = slotIdx;
+    game.clues = [];
+    if (mode === "local") {
+      game.localGiverCursor = 0;
+      const givers = localGiverIndices();
+      const first = game.players[givers[0]];
+      showHandoff(first.name, "Write 1 clue word for the secret word!", "clues");
+    } else {
+      game.stage = "clues";
+      startTimer();
+      renderGame();
+      broadcastState();
+    }
+  }
+
+  function submitClueWord(rawText, fromPlayerId, fromName) {
+    const cleaned = String(rawText || "").trim();
+    if (!cleaned) return "Type a single clue word!";
+    if (/\s/.test(cleaned)) return "One word only (no spaces)!";
+    const secret = game.currentCard[game.chosenSlot] || "";
+    if (normalizeWord(cleaned) === normalizeWord(secret)) return "You can't use the secret word!";
+
+    sfx.submit();
+    const existing = game.clues.find(c => c.playerId === fromPlayerId);
+    if (existing) existing.text = cleaned;
+    else game.clues.push({ playerId: fromPlayerId, name: fromName, text: cleaned, cancelled: false, autoDup: false });
+
+    if (mode === "local") {
+      game.localGiverCursor += 1;
+      const givers = localGiverIndices();
+      if (game.localGiverCursor < givers.length) {
+        const nextP = game.players[givers[game.localGiverCursor]];
+        showHandoff(nextP.name, "Write 1 clue word for the secret word!", "clues");
+      } else {
+        finalizeCluesToReview();
+      }
+    } else {
+      const needed = Math.max(1, game.players.length - 1);
+      if (game.clues.length >= needed) {
+        finalizeCluesToReview();
+      } else {
+        renderGame();
+        broadcastState();
+      }
+    }
+    return null;
+  }
+
+  function finalizeCluesToReview() {
+    stopTimer();
+    markAutoDuplicates(game.clues);
+    game.stage = "review";
+    renderGame();
+    if (mode === "online" && netRole === "host") broadcastState();
+  }
+
+  function sendCluesToGuesser() {
+    if (mode === "online" && netRole === "guest") return;
+    sfx.click();
+    if (mode === "local") {
+      const guesser = game.players[game.guesserIdx];
+      showHandoff(guesser.name, "Ready to see your clues and guess?", "guess");
+    } else {
+      game.stage = "guess";
+      startTimer();
+      renderGame();
+      broadcastState();
+    }
+  }
+
+  function resolveGuess(kind, text) {
+    stopTimer();
+    game.guessText = text;
+    if (kind === "pass") {
+      game.outcome = "pass";
+      sfx.cancel();
+    } else {
+      const secret = game.currentCard[game.chosenSlot] || "";
+      const match = normalizeWord(text) && normalizeWord(text) === normalizeWord(secret);
+      if (match) {
+        game.outcome = "win";
+        game.score += 1;
+        sfx.win();
+      } else {
+        game.outcome = "miss";
+        sfx.miss();
+      }
+    }
+    game.stage = "result";
+    renderGame();
+    if (mode === "online" && netRole === "host") broadcastState();
+  }
+
+  function nextRound() {
+    if (mode === "online" && netRole === "guest") return;
+    sfx.click();
+    game.roundIndex += 1;
+    if (game.roundIndex >= game.totalRounds) {
+      game.stage = "gameover";
+      showGameOver();
+      if (mode === "online" && netRole === "host") broadcastState();
+      return;
+    }
+    game.guesserIdx = (game.guesserIdx + 1) % game.players.length;
+    game.currentCard = game.deck[game.roundIndex].slice();
+    game.chosenSlot = -1;
+    game.clues = [];
+    game.guessText = "";
+    game.outcome = "";
+    if (mode === "local") {
+      showHandoff(game.players[game.guesserIdx].name, "You're the Guesser! Pick a number 1–5.", "pick");
+    } else {
+      game.stage = "pick";
+      renderGame();
+      broadcastState();
+    }
+  }
+
+  function isMyGuesserTurn() {
+    if (mode === "local") return true;
+    const g = game.players[game.guesserIdx];
+    return Boolean(g && g.id === myPeerId);
+  }
+
+  function renderGame() {
+    updateHud();
+    const guesser = game.players[game.guesserIdx] || { name: "Player 1", id: "" };
+    $("gameRoleBadge").textContent = `Guesser: ${guesser.name}`;
+    const labels = {
+      handoff: "Pass the Device",
+      pick: "Pick a Word (1–5)",
+      clues: "Writing Clues",
+      review: "Check Duplicates",
+      guess: "Guess Time!",
+      result: "Round Result",
+    };
+    $("gameStageBadge").textContent = labels[game.stage] || "";
+
+    ["stageHandoff", "stagePick", "stageClues", "stageReview", "stageGuess", "stageResult"].forEach(id => {
+      $(id).classList.add("hidden");
+    });
+
+    if (game.stage === "handoff") {
+      $("stageHandoff").classList.remove("hidden");
+      $("handoffTitle").textContent = `Pass to ${game.handoffTarget}!`;
+      $("handoffSub").textContent = game.handoffNextStage === "pick"
+        ? "You're the Guesser — pick a number 1–5."
+        : game.handoffNextStage === "guess"
+          ? "Ready to view the clues and guess?"
+          : "Look at the secret word and write 1 clue!";
+      return;
+    }
+
+    if (game.stage === "pick") {
+      $("stagePick").classList.remove("hidden");
+      const canPick = isMyGuesserTurn() || (mode === "online" && netRole === "host");
+      $("pickHeading").textContent = canPick
+        ? `${guesser.name}, pick a number (1–5)!`
+        : `Waiting for ${guesser.name} to pick a number (1–5)...`;
+      const pc = $("pickCard");
+      pc.innerHTML = `<div class="word-card-head"><span class="big">Card #${game.roundIndex + 1}</span><span class="small">Words are hidden!</span></div>`;
+      for (let i = 0; i < 5; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "word-slot";
+        b.disabled = !canPick;
+        b.innerHTML = `<span class="word-num">${i + 1}.</span><span class="word-bar hl-${i}">Pick #${i + 1}</span>`;
+        b.addEventListener("click", () => chooseWordSlot(i));
+        pc.appendChild(b);
+      }
+      $("btnPickRandom").classList.toggle("hidden", !canPick);
+      return;
+    }
+
+    if (game.stage === "clues") {
+      $("stageClues").classList.remove("hidden");
+      const iAmGuesser = mode === "online" && isMyGuesserTurn();
+      $("guesserWaitClues").classList.toggle("hidden", !iAmGuesser);
+      $("giverWriteClue").classList.toggle("hidden", iAmGuesser);
+
+      if (iAmGuesser) {
+        const pg = $("clueProgressGrid");
+        pg.innerHTML = "";
+        game.players.filter((_, i) => i !== game.guesserIdx).forEach(p => {
+          const done = game.clues.some(c => c.playerId === p.id);
+          const chip = document.createElement("div");
+          chip.className = "roster-chip";
+          chip.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag ${done ? "done" : ""}">${done ? "Done" : "Typing"}</span>`;
+          pg.appendChild(chip);
+        });
+      } else {
+        const givers = localGiverIndices();
+        const activeGiver = mode === "local" ? game.players[givers[game.localGiverCursor]] : game.players.find(p => p.id === myPeerId);
+        $("giverPrompt").textContent = `${activeGiver ? activeGiver.name : "Clue Giver"}, write 1 clue word for:`;
+        const sc = $("secretCardDisplay");
+        sc.innerHTML = `<div class="word-card-head"><span class="big">Secret Word</span><span class="small">Card #${game.roundIndex + 1}</span></div>`;
+        game.currentCard.forEach((w, i) => {
+          const row = document.createElement("div");
+          row.className = "word-slot " + (i === game.chosenSlot ? "chosen" : "dimmed");
+          row.innerHTML = `<span class="word-num">${i + 1}.</span><span class="word-bar hl-${i}">${escapeHtml(w)}</span>`;
+          sc.appendChild(row);
+        });
+        $("clueError").classList.add("hidden");
+        const alreadySent = mode === "online" && game.clues.some(c => c.playerId === myPeerId);
+        $("inputClue").disabled = alreadySent;
+        $("btnSubmitClue").disabled = alreadySent;
+        $("btnSubmitClue").textContent = alreadySent ? "Clue Sent! Waiting..." : "Submit Clue ✓";
+        const st = $("clueSubmittedStatus");
+        st.classList.toggle("hidden", mode !== "online");
+        if (mode === "online") {
+          st.innerHTML = "";
+          game.players.filter((_, i) => i !== game.guesserIdx).forEach(p => {
+            const done = game.clues.some(c => c.playerId === p.id);
+            const chip = document.createElement("div");
+            chip.className = "roster-chip";
+            chip.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag ${done ? "done" : ""}">${done ? "Done" : "..."}</span>`;
+            st.appendChild(chip);
+          });
+        }
+      }
+      return;
+    }
+
+    if (game.stage === "review") {
+      $("stageReview").classList.remove("hidden");
+      const canEdit = mode === "local" || netRole === "host";
+      const grid = $("reviewCluesGrid");
+      grid.innerHTML = "";
+      if (mode === "online" && isMyGuesserTurn()) {
+        grid.innerHTML = `<p style="font-weight:700;grid-column:1/-1;">Hold on — the team is checking for duplicate clues!</p>`;
+        $("btnSendClues").classList.add("hidden");
+        return;
+      }
+      game.clues.forEach((c, idx) => {
+        const card = document.createElement("div");
+        card.className = "clue-card" + (c.cancelled ? " cancelled" : "") + (canEdit ? "" : " static");
+        card.innerHTML = `
+          <div class="who">${escapeHtml(c.name)}</div>
+          <div class="word">${escapeHtml(c.text)}</div>
+          ${c.cancelled ? `<span class="cancel-note">${c.autoDup ? "DUPLICATE" : "CANCELLED"}</span>` : ""}
+        `;
+        if (canEdit) {
+          card.addEventListener("click", () => {
+            c.cancelled = !c.cancelled;
+            c.autoDup = false;
+            sfx.cancel();
+            renderGame();
+            if (mode === "online" && netRole === "host") broadcastState();
+          });
+        }
+        grid.appendChild(card);
+      });
+      $("btnSendClues").classList.toggle("hidden", !canEdit);
+      return;
+    }
+
+    if (game.stage === "guess") {
+      $("stageGuess").classList.remove("hidden");
+      const survivors = game.clues.filter(c => !c.cancelled);
+      const grid = $("guessCluesGrid");
+      grid.innerHTML = "";
+      if (!survivors.length) {
+        grid.innerHTML = `<p style="font-weight:700;grid-column:1/-1;color:var(--coral-deep);">All clues cancelled! Take a wild guess or pass!</p>`;
+      } else {
+        survivors.forEach(c => {
+          const card = document.createElement("div");
+          card.className = "clue-card static";
+          card.innerHTML = `<div class="who">${escapeHtml(c.name)}</div><div class="word">${escapeHtml(c.text)}</div>`;
+          grid.appendChild(card);
+        });
+      }
+      const canGuess = isMyGuesserTurn();
+      $("guessHeading").textContent = canGuess ? `${guesser.name}, what's the word?` : `${guesser.name} is guessing...`;
+      $("guessInputArea").classList.toggle("hidden", !canGuess);
+      $("nonGuesserWatchNote").classList.toggle("hidden", canGuess);
+      return;
+    }
+
+    if (game.stage === "result") {
+      $("stageResult").classList.remove("hidden");
+      const secret = game.currentCard[game.chosenSlot] || "";
+      const banner = $("resultBanner");
+      banner.className = "result-banner " + (game.outcome === "win" ? "win" : (game.outcome === "miss" ? "miss" : "pass"));
+      $("resultTitle").textContent = game.outcome === "win" ? "Got It! +1 Point!" : (game.outcome === "miss" ? "So Close!" : "Passed!");
+      $("resultDetail").textContent = `Secret word: ${secret.toUpperCase()}${game.guessText ? `  •  Guess: ${game.guessText.toUpperCase()}` : ""}`;
+      const grid = $("resultCluesGrid");
+      grid.innerHTML = "";
+      game.clues.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "clue-card static" + (c.cancelled ? " cancelled" : "");
+        card.innerHTML = `<div class="who">${escapeHtml(c.name)}</div><div class="word">${escapeHtml(c.text)}</div>`;
+        grid.appendChild(card);
+      });
+      const canAdvance = mode === "local" || netRole === "host";
+      $("btnNextRound").classList.toggle("hidden", !canAdvance);
+      $("btnOverrideRight").classList.toggle("hidden", !(canAdvance && game.outcome !== "win"));
+    }
+  }
+
+  function showGameOver() {
+    showView("viewGameOver");
+    const pct = game.totalRounds ? game.score / game.totalRounds : 0;
+    $("finalScoreText").textContent = `${game.score} / ${game.totalRounds}`;
+    let rank = "Keep Practicing — Great Fun!";
+    if (pct >= 0.9) rank = "Legendary! Perfect Teamwork!";
+    else if (pct >= 0.75) rank = "Hall of Fame! Amazing Clues!";
+    else if (pct >= 0.55) rank = "Awesome Job, Team!";
+    $("finalRankText").textContent = rank;
+    $("btnPlayAgain").classList.toggle("hidden", mode === "online" && netRole === "guest");
+  }
+
+  // Online PeerJS multiplayer
+  function genCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function setOnlineErr(msg) {
+    const el = $("onlineError");
+    if (!msg) { el.classList.add("hidden"); return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+  function destroyPeer() {
+    stopTimer();
+    try { if (hostConn) hostConn.close(); } catch (_) {}
+    hostConn = null;
+    guestConns.forEach(c => { try { c.close(); } catch (_) {} });
+    guestConns.clear();
+    try { if (peer) peer.destroy(); } catch (_) {}
+    peer = null;
+    roomCode = "";
+    netRole = null;
+    lobbyPlayers = [];
+  }
+  function broadcast(payload) {
+    if (netRole !== "host") return;
+    guestConns.forEach(c => { if (c.open) { try { c.send(payload); } catch (_) {} } });
+  }
+  function broadcastState() {
+    broadcast({ type: "STATE_SYNC", game, timerSeconds, timerEnabled, turnsPerPlayer });
+  }
+  function renderOnlineLobby() {
+    const inRoom = Boolean(roomCode);
+    $("onlineChoiceBox").classList.toggle("hidden", inRoom);
+    $("onlineRoomBox").classList.toggle("hidden", !inRoom);
+    $("displayRoomCode").textContent = roomCode || "-----";
+    $("hostSettingsBox").classList.toggle("hidden", netRole !== "host");
+    $("btnHostStartOnline").classList.toggle("hidden", netRole !== "host");
+    $("guestWaitBanner").classList.toggle("hidden", netRole !== "guest");
+    document.querySelectorAll("#onlineTurnsRow .opt-pill").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.turns) === turnsPerPlayer);
+    });
+    $("btnOnlineTimerOn").classList.toggle("active", timerEnabled);
+    $("btnOnlineTimerOff").classList.toggle("active", !timerEnabled);
+
+    const n = lobbyPlayers.length;
+    const total = n * turnsPerPlayer;
+    $("onlineEstBanner").textContent = n >= 2
+      ? `${n} players × ${turnsPerPlayer} turns = ${total} rounds (~${total} min game)`
+      : "Share the code — need at least 2 players to start";
+    $("btnHostStartOnline").disabled = n < 2;
+
+    const r = $("onlineRoster");
+    r.innerHTML = "";
+    lobbyPlayers.forEach(p => {
+      const chip = document.createElement("div");
+      chip.className = "roster-chip";
+      chip.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag">${p.id === "host" ? "Host" : (p.id === myPeerId ? "You" : "Guest")}</span>`;
+      r.appendChild(chip);
+    });
+    updateHud();
+  }
+
+  function hostRoom() {
+    setOnlineErr("");
+    if (typeof Peer === "undefined") { setOnlineErr("Internet needed for online room codes."); return; }
+    destroyPeer();
+    mode = "online";
+    netRole = "host";
+    myPeerId = "host";
+    roomCode = genCode();
+    const myName = $("inputMyName").value.trim() || "Host";
+    lobbyPlayers = [{ id: "host", name: myName }];
+    renderOnlineLobby();
+
+    peer = new Peer(ROOM_PREFIX + roomCode);
+    peer.on("error", err => setOnlineErr(err && err.message ? err.message : "Room error."));
+    peer.on("connection", conn => {
+      const gid = conn.peer;
+      guestConns.set(gid, conn);
+      conn.on("data", msg => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "HELLO") {
+          const name = String(msg.name || "Player").trim().slice(0, 20) || "Player";
+          if (!lobbyPlayers.some(p => p.id === gid)) lobbyPlayers.push({ id: gid, name });
+          conn.send({ type: "WELCOME", yourId: gid, players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+          broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+          renderOnlineLobby();
+        } else if (msg.type === "PICK_SLOT") {
+          const g = game.players[game.guesserIdx];
+          if (g && g.id === gid && game.stage === "pick") chooseWordSlot(msg.slot);
+        } else if (msg.type === "SUBMIT_CLUE") {
+          const p = game.players.find(x => x.id === gid);
+          if (p && game.stage === "clues") {
+            const err = submitClueWord(msg.text, gid, p.name);
+            if (err) conn.send({ type: "CLUE_ERR", err });
+          }
+        } else if (msg.type === "SUBMIT_GUESS") {
+          const g = game.players[game.guesserIdx];
+          if (g && g.id === gid && game.stage === "guess") resolveGuess(msg.pass ? "pass" : "guess", msg.text || "");
+        }
+      });
+      conn.on("close", () => {
+        guestConns.delete(gid);
+        lobbyPlayers = lobbyPlayers.filter(p => p.id !== gid);
+        broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+        if (currentView === "viewOnline") renderOnlineLobby();
+        else toast("A player disconnected.");
+      });
+    });
+  }
+
+  function joinRoom() {
+    setOnlineErr("");
+    const code = ($("inputJoinCode").value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!code) { setOnlineErr("Enter a room code first."); return; }
+    if (typeof Peer === "undefined") { setOnlineErr("Internet needed for online room codes."); return; }
+    destroyPeer();
+    mode = "online";
+    netRole = "guest";
+    roomCode = code;
+    const myName = $("inputMyName").value.trim() || "Player";
+    peer = new Peer();
+    peer.on("error", err => { setOnlineErr(err && err.message ? err.message : "Could not join room."); roomCode = ""; renderOnlineLobby(); });
+    peer.on("open", () => {
+      const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
+      hostConn = conn;
+      conn.on("open", () => conn.send({ type: "HELLO", name: myName }));
+      conn.on("data", msg => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "WELCOME") {
+          myPeerId = msg.yourId;
+          lobbyPlayers = msg.players || [];
+          turnsPerPlayer = msg.turnsPerPlayer || 3;
+          timerEnabled = Boolean(msg.timerEnabled);
+          renderOnlineLobby();
+        } else if (msg.type === "LOBBY_SYNC") {
+          lobbyPlayers = msg.players || [];
+          turnsPerPlayer = msg.turnsPerPlayer || 3;
+          timerEnabled = Boolean(msg.timerEnabled);
+          renderOnlineLobby();
+        } else if (msg.type === "CLUE_ERR") {
+          $("clueError").textContent = msg.err;
+          $("clueError").classList.remove("hidden");
+        } else if (msg.type === "HOST_LEFT") {
+          toast("Host closed the room.");
+          leaveToHome();
+        } else if (msg.type === "STATE_SYNC") {
+          game = msg.game;
+          turnsPerPlayer = msg.turnsPerPlayer || turnsPerPlayer;
+          timerEnabled = Boolean(msg.timerEnabled);
+          timerSeconds = msg.timerSeconds ?? timerSeconds;
+          if (game.stage === "gameover") showGameOver();
+          else { showView("viewGame"); renderGame(); }
+        }
+      });
+      conn.on("close", () => {
+        if (currentView !== "viewHome") {
+          toast("Disconnected from room.");
+          leaveToHome();
+        }
+      });
+    });
+  }
+
+  function leaveToHome() {
+    if (netRole === "host") broadcast({ type: "HOST_LEFT" });
+    destroyPeer();
+    mode = "local";
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("room")) { u.searchParams.delete("room"); window.history.replaceState({}, "", u.toString()); }
+    } catch (_) {}
+    showView("viewHome");
+  }
+
+  // Word bank editor
+  let editCardIdx = null;
+  function renderEditor() {
+    $("editorCount").textContent = allCards.length;
+    const list = $("editorList");
+    list.innerHTML = "";
+    const EDITOR_PER_PAGE = 6;
+    if (typeof window.__editorPage !== "number") window.__editorPage = 0;
+    const totalPages = Math.max(1, Math.ceil(allCards.length / EDITOR_PER_PAGE));
+    if (window.__editorPage >= totalPages) window.__editorPage = totalPages - 1;
+    if (window.__editorPage < 0) window.__editorPage = 0;
+    const startIdx = window.__editorPage * EDITOR_PER_PAGE;
+    const pageCards = allCards.slice(startIdx, startIdx + EDITOR_PER_PAGE);
+    if ($("editorPageLabel")) $("editorPageLabel").textContent = `Page ${window.__editorPage + 1} / ${totalPages}`;
+    if ($("btnEditorPrev")) $("btnEditorPrev").disabled = window.__editorPage <= 0;
+    if ($("btnEditorNext")) $("btnEditorNext").disabled = window.__editorPage >= totalPages - 1;
+    pageCards.forEach((words, offset) => {
+      const idx = startIdx + offset;
+      const item = document.createElement("div");
+      item.className = "editor-item";
+      const chips = words.map((w, i) => `<span class="word-pill-mini hl-${i}">${escapeHtml(w)}</span>`).join("");
+      item.innerHTML = `<div><strong style="margin-right:8px;">#${idx + 1}</strong>${chips}</div>`;
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:6px;";
+      const ed = document.createElement("button");
+      ed.type = "button";
+      ed.className = "mbtn yellow sm";
+      ed.textContent = "Edit";
+      ed.addEventListener("click", () => openCardModal(idx));
+      const dl = document.createElement("button");
+      dl.type = "button";
+      dl.className = "mbtn coral sm";
+      dl.textContent = "Delete";
+      dl.addEventListener("click", () => {
+        askConfirm("Delete Card?", `Remove Card #${idx + 1} from your deck?`, () => {
+          allCards.splice(idx, 1);
+          saveCards(allCards);
+          renderEditor();
+          toast("Card deleted");
+        });
+      });
+      btns.appendChild(ed);
+      btns.appendChild(dl);
+      item.appendChild(btns);
+      list.appendChild(item);
+    });
+  }
+
+  function openCardModal(idx) {
+    editCardIdx = idx;
+    $("modalCardTitle").textContent = idx === null ? "Add New Card (5 Words)" : `Edit Card #${idx + 1}`;
+    const existing = idx === null ? ["", "", "", "", ""] : allCards[idx];
+    const box = $("modalCardInputs");
+    box.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "sketch-input m-card-w";
+      inp.placeholder = `Word ${i + 1}`;
+      inp.value = existing[i] || "";
+      box.appendChild(inp);
+    }
+    $("modalCardEdit").classList.remove("hidden");
+  }
+
+  function downloadTxt() {
+    const text = allCards.map((c, i) => `# Card ${i + 1}\n` + c.join("\n")).join("\n\n") + "\n";
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "one-word-cards.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Downloaded one-word-cards.txt");
+  }
+
+  function handleUploadTxt(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const blocks = String(reader.result || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n?/g, "\n")
+        .split(/\n\s*\n+/)
+        .map(b => b.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).slice(0, 5))
+        .filter(lines => lines.length >= 1);
+      if (!blocks.length) { toast("Could not read that TXT file."); return; }
+      allCards = blocks.map(b => { while (b.length < 5) b.push("Faith"); return b; });
+      saveCards(allCards);
+      renderEditor();
+      toast(`Loaded ${allCards.length} cards!`);
+    };
+    reader.readAsText(file);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+  }
+
+  // Event wiring
+  $("btnSound").addEventListener("click", () => {
+    muted = !muted;
+    $("btnSound").innerHTML = muted ? '<svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L11 12 L18.5 6.5 L19 25.5 L11.2 20 L5.2 19.5 Z" fill="#1a1510"/><path d="M22.5 11.5 L29 20.5"/><path d="M29 11.5 L22.5 20.5"/></svg>' : '<svg viewBox="0 0 32 32" fill="none" stroke="#1a1510" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L11 12 L18.5 6.5 L19 25.5 L11.2 20 L5.2 19.5 Z" fill="#1a1510"/><path d="M22.8 11.5 C25 13.8 25 18.2 22.8 20.5"/><path d="M26.2 8.2 C29.8 12.2 29.8 19.8 26.2 23.8"/></svg>';
+    if (!muted) sfx.click();
+  });
+  $("btnLeaveTop").addEventListener("click", () => askConfirm("Leave Game?", "Return to the main menu?", leaveToHome));
+  $("btnGoLocal").addEventListener("click", () => { sfx.click(); mode = "local"; renderLocalSetup(); showView("viewLocalSetup"); });
+  $("btnQuickStart").addEventListener("click", () => {
+    sfx.click();
+    mode = "local";
+    const players = localNames.map((n, i) => ({ id: `l${i}`, name: (n || "").trim() || `Player ${i + 1}` }));
+    startMatch(players);
+  });
+  $("btnGoOnline").addEventListener("click", () => { sfx.click(); mode = "online"; setOnlineErr(""); renderOnlineLobby(); showView("viewOnline"); });
+  $("btnGoEditor").addEventListener("click", () => { sfx.click(); showView("viewEditor"); });
+  $("btnRules").addEventListener("click", () => { sfx.click(); $("modalRules").classList.remove("hidden"); });
+  $("btnCloseRules").addEventListener("click", () => { sfx.click(); $("modalRules").classList.add("hidden"); });
+
+  document.querySelectorAll("#localTurnsRow .opt-pill").forEach(b => {
+    b.addEventListener("click", () => { turnsPerPlayer = Number(b.dataset.turns) || 3; renderLocalSetup(); });
+  });
+  $("btnLocalTimerOn").addEventListener("click", () => { timerEnabled = true; renderLocalSetup(); });
+  $("btnLocalTimerOff").addEventListener("click", () => { timerEnabled = false; renderLocalSetup(); });
+  $("btnAddLocalPlayer").addEventListener("click", () => {
+    if (localNames.length >= 10) { toast("Max 10 players!"); return; }
+    localNames.push(`Player ${localNames.length + 1}`);
+    renderLocalSetup();
+  });
+  $("btnStartLocal").addEventListener("click", () => {
+    sfx.click();
+    const players = localNames.map((n, i) => ({ id: `l${i}`, name: (n || "").trim() || `Player ${i + 1}` }));
+    startMatch(players);
+  });
+  $("btnLocalBack").addEventListener("click", () => { sfx.click(); showView("viewHome"); });
+
+  // Online events
+  $("btnHostRoom").addEventListener("click", hostRoom);
+  $("btnJoinRoom").addEventListener("click", joinRoom);
+  $("btnCopyCode").addEventListener("click", () => {
+    if (navigator.clipboard && roomCode) navigator.clipboard.writeText(roomCode).catch(() => {});
+    toast("Room code copied!");
+  });
+  $("btnCopyLink").addEventListener("click", () => {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set("room", roomCode);
+      if (navigator.clipboard) navigator.clipboard.writeText(u.toString()).catch(() => {});
+      toast("Invite link copied!");
+    } catch (_) {}
+  });
+  document.querySelectorAll("#onlineTurnsRow .opt-pill").forEach(b => {
+    b.addEventListener("click", () => {
+      turnsPerPlayer = Number(b.dataset.turns) || 3;
+      broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+      renderOnlineLobby();
+    });
+  });
+  $("btnOnlineTimerOn").addEventListener("click", () => {
+    timerEnabled = true;
+    broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+    renderOnlineLobby();
+  });
+  $("btnOnlineTimerOff").addEventListener("click", () => {
+    timerEnabled = false;
+    broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+    renderOnlineLobby();
+  });
+  $("btnHostStartOnline").addEventListener("click", () => {
+    if (netRole !== "host" || lobbyPlayers.length < 2) return;
+    sfx.click();
+    startMatch(lobbyPlayers.map(p => ({ id: p.id, name: p.name })));
+  });
+  $("btnLeaveLobby").addEventListener("click", () => askConfirm("Leave Room?", "Leave this online room?", leaveToHome));
+  $("btnOnlineBack").addEventListener("click", leaveToHome);
+
+  // Gameplay events
+  $("btnHandoffReady").addEventListener("click", () => {
+    sfx.click();
+    game.stage = game.handoffNextStage;
+    $("inputClue").value = "";
+    $("inputGuess").value = "";
+    if (game.stage === "clues" || game.stage === "guess") startTimer();
+    renderGame();
+  });
+  $("btnPickRandom").addEventListener("click", () => chooseWordSlot(Math.floor(Math.random() * 5)));
+  $("btnSubmitClue").addEventListener("click", () => {
+    const val = $("inputClue").value;
+    if (mode === "online" && netRole === "guest") {
+      hostConn.send({ type: "SUBMIT_CLUE", text: val });
+      return;
+    }
+    const givers = localGiverIndices();
+    const who = mode === "local" ? game.players[givers[game.localGiverCursor]] : game.players.find(p => p.id === myPeerId);
+    const err = submitClueWord(val, who ? who.id : "host", who ? who.name : "Host");
+    if (err) {
+      $("clueError").textContent = err;
+      $("clueError").classList.remove("hidden");
+    } else {
+      $("inputClue").value = "";
+      $("clueError").classList.add("hidden");
+    }
+  });
+  $("btnSendClues").addEventListener("click", sendCluesToGuesser);
+  $("btnSubmitGuess").addEventListener("click", () => {
+    const val = $("inputGuess").value.trim();
+    if (!val) { toast("Type a guess or tap Pass!"); return; }
+    if (mode === "online" && netRole === "guest") {
+      hostConn.send({ type: "SUBMIT_GUESS", text: val, pass: false });
+      return;
+    }
+    resolveGuess("guess", val);
+  });
+  $("btnPassGuess").addEventListener("click", () => {
+    if (mode === "online" && netRole === "guest") {
+      hostConn.send({ type: "SUBMIT_GUESS", text: "", pass: true });
+      return;
+    }
+    resolveGuess("pass", "");
+  });
+  $("btnOverrideRight").addEventListener("click", () => {
+    game.outcome = "win";
+    game.score += 1;
+    sfx.win();
+    renderGame();
+    if (mode === "online" && netRole === "host") broadcastState();
+  });
+  $("btnNextRound").addEventListener("click", nextRound);
+
+  // Game Over events
+  $("btnPlayAgain").addEventListener("click", () => {
+    sfx.click();
+    startMatch(game.players);
+  });
+  $("btnGameOverHome").addEventListener("click", leaveToHome);
+
+  // Editor events
+  $("btnAddCard").addEventListener("click", () => openCardModal(null));
+  $("btnDownloadTxt").addEventListener("click", downloadTxt);
+  $("btnUploadTxt").addEventListener("click", () => $("fileUploadTxt").click());
+  $("fileUploadTxt").addEventListener("change", e => {
+    handleUploadTxt(e.target.files && e.target.files[0]);
+    e.target.value = "";
+  });
+  $("btnResetCards").addEventListener("click", () => {
+    askConfirm("Reset Deck?", "Restore all 30 default Bible word cards?", () => {
+      allCards = DEFAULT_CARDS.map(c => c.slice());
+      saveCards(allCards);
+      renderEditor();
+      toast("Restored 30 cards!");
+    });
+  });
+  $("btnEditorBack").addEventListener("click", () => { sfx.click(); showView("viewHome"); });
+  $("btnCardCancel").addEventListener("click", () => $("modalCardEdit").classList.add("hidden"));
+  $("btnCardSave").addEventListener("click", () => {
+    const words = Array.from(document.querySelectorAll(".m-card-w")).map(i => i.value.trim()).filter(Boolean);
+    if (words.length < 1) { toast("Enter at least 1 word."); return; }
+    while (words.length < 5) words.push("Grace");
+    if (editCardIdx === null) allCards.push(words.slice(0, 5));
+    else allCards[editCardIdx] = words.slice(0, 5);
+    saveCards(allCards);
+    $("modalCardEdit").classList.add("hidden");
+    renderEditor();
+    toast("Card saved!");
+  });
+
+  $("btnConfirmNo").addEventListener("click", () => { $("modalConfirm").classList.add("hidden"); confirmCb = null; });
+  $("btnConfirmYes").addEventListener("click", () => {
+    const cb = confirmCb;
+    confirmCb = null;
+    $("modalConfirm").classList.add("hidden");
+    if (cb) cb();
+  });
+
+  // Init + ?room= invite link support
+  try {
+    const u = new URLSearchParams(window.location.search).get("room");
+    if (u) {
+      $("inputJoinCode").value = u.toUpperCase();
+      mode = "online";
+      showView("viewOnline");
+      renderOnlineLobby();
+    } else {
+      updateHud();
+    }
+  } catch (_) {
+    updateHud();
+  }
+})();
+
+  if ($("btnEditorPrev")) $("btnEditorPrev").addEventListener("click", () => {
+    window.__editorPage = Math.max(0, (window.__editorPage || 0) - 1);
+    renderEditor();
+  });
+  if ($("btnEditorNext")) $("btnEditorNext").addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(allCards.length / 6));
+    window.__editorPage = Math.min(totalPages - 1, (window.__editorPage || 0) + 1);
+    renderEditor();
+  });
+</script>
+</body>
+</html>

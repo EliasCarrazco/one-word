@@ -1,0 +1,209 @@
+# Card 1
+Ark
+Dove
+Grace
+Crown
+Lion
+
+# Card 2
+Cross
+Bread
+Lamb
+Light
+Peace
+
+# Card 3
+Moses
+Staff
+Bush
+Plague
+Sinai
+
+# Card 4
+David
+Sling
+Goliath
+Harp
+King
+
+# Card 5
+Noah
+Flood
+Rainbow
+Wood
+Animal
+
+# Card 6
+Jonah
+Whale
+Storm
+Tarshish
+Fish
+
+# Card 7
+Daniel
+Den
+Dream
+Statue
+Pray
+
+# Card 8
+Esther
+Queen
+Feast
+Courage
+Haman
+
+# Card 9
+Ruth
+Wheat
+Field
+Boaz
+Loyal
+
+# Card 10
+Peter
+Rock
+Boat
+Rooster
+Keys
+
+# Card 11
+Paul
+Letter
+Road
+Prison
+Chain
+
+# Card 12
+Mary
+Manger
+Star
+Angel
+Donkey
+
+# Card 13
+Joseph
+Coat
+Egypt
+Grain
+Prison
+
+# Card 14
+Elijah
+Fire
+Chariot
+Raven
+Rain
+
+# Card 15
+Genesis
+Eden
+Tree
+River
+Clay
+
+# Card 16
+Exodus
+Manna
+Quail
+Sea
+Tent
+
+# Card 17
+Psalms
+Song
+Shepherd
+Valley
+Praise
+
+# Card 18
+Armor
+Shield
+Helmet
+Sword
+Belt
+
+# Card 19
+Faith
+Hope
+Love
+Joy
+Mercy
+
+# Card 20
+Church
+Steeple
+Choir
+Pulpit
+Hymn
+
+# Card 21
+Easter
+Tomb
+Stone
+Sunrise
+Risen
+
+# Card 22
+Christmas
+Bethlehem
+Shepherd
+Gold
+Gift
+
+# Card 23
+Sabbath
+Rest
+Seventh
+Sun
+Bless
+
+# Card 24
+Bible
+Scroll
+Verse
+Ink
+Truth
+
+# Card 25
+Vine
+Grape
+Branch
+Fruit
+Seed
+
+# Card 26
+Oil
+Lamp
+Wick
+Flame
+Path
+
+# Card 27
+Jordan
+Baptism
+Water
+Bank
+Dove
+
+# Card 28
+Temple
+Altar
+Gold
+Candle
+Wall
+
+# Card 29
+Miracle
+Wine
+Feast
+Touch
+Heal
+
+# Card 30
+Heaven
+Pearl
+Gate
+Trumpet
+Cloud
