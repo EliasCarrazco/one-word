@@ -1802,12 +1802,18 @@
 
     if (game.stage === "review") {
       $("stageReview").classList.remove("hidden");
-      const canEdit = mode === "local" || netRole === "host";
+      const hostIsGuesser = mode === "online" && playerOwnerId(game.players[game.guesserIdx]) === "host";
+      const iAmGuesser = mode === "online" && isMyGuesserTurn();
+      const canEdit = mode === "local" || (netRole === "host" && !iAmGuesser) || (hostIsGuesser && !iAmGuesser);
       const grid = $("reviewCluesGrid");
       grid.innerHTML = "";
-      if (mode === "online" && isMyGuesserTurn()) {
-        grid.innerHTML = `<p style="font-weight:700;grid-column:1/-1;">Hold on — the team is checking for duplicate clues!</p>`;
-        $("btnSendClues").classList.add("hidden");
+      if (iAmGuesser) {
+        const msg = netRole === "host"
+          ? "Hold on — the other players are checking for duplicate clues on their screens! (Tap below once they're ready.)"
+          : "Hold on — the team is checking for duplicate clues!";
+        grid.innerHTML = `<p style="font-weight:700;grid-column:1/-1;">${msg}</p>`;
+        $("btnSendClues").textContent = "Show Clues to Guesser →";
+        $("btnSendClues").classList.toggle("hidden", netRole !== "host");
         return;
       }
       game.clues.forEach((c, idx) => {
@@ -1820,6 +1826,10 @@
         `;
         if (canEdit) {
           card.addEventListener("click", () => {
+            if (mode === "online" && netRole === "guest") {
+              if (hostConn) hostConn.send({ type: "TOGGLE_CLUE_CANCEL", idx });
+              return;
+            }
             c.cancelled = !c.cancelled;
             c.autoDup = false;
             sfx.cancel();
@@ -1829,6 +1839,7 @@
         }
         grid.appendChild(card);
       });
+      $("btnSendClues").textContent = "Show Clues to Guesser →";
       $("btnSendClues").classList.toggle("hidden", !canEdit);
       return;
     }
@@ -2124,6 +2135,23 @@
           if (p && game.stage === "clues") {
             const err = submitClueWord(msg.text, p.id, p.name);
             if (err) conn.send({ type: "CLUE_ERR", err });
+          }
+        } else if (msg.type === "TOGGLE_CLUE_CANCEL") {
+          const g = game.players[game.guesserIdx];
+          const hostIsGuesser = g && playerOwnerId(g) === "host";
+          const c = game.clues[msg.idx];
+          if (hostIsGuesser && gid !== "host" && game.stage === "review" && c) {
+            c.cancelled = !c.cancelled;
+            c.autoDup = false;
+            sfx.cancel();
+            renderGame();
+            broadcastState();
+          }
+        } else if (msg.type === "SEND_CLUES") {
+          const g = game.players[game.guesserIdx];
+          const hostIsGuesser = g && playerOwnerId(g) === "host";
+          if (hostIsGuesser && gid !== "host" && game.stage === "review") {
+            sendCluesToGuesser();
           }
         } else if (msg.type === "SUBMIT_GUESS") {
           const g = game.players[game.guesserIdx];
@@ -2431,7 +2459,13 @@
       $("clueError").classList.add("hidden");
     }
   });
-  $("btnSendClues").addEventListener("click", sendCluesToGuesser);
+  $("btnSendClues").addEventListener("click", () => {
+    if (mode === "online" && netRole === "guest") {
+      if (hostConn) hostConn.send({ type: "SEND_CLUES" });
+      return;
+    }
+    sendCluesToGuesser();
+  });
   $("btnSubmitGuess").addEventListener("click", () => {
     const val = $("inputGuess").value.trim();
     if (!val) { toast("Type a guess or tap Pass!"); return; }
