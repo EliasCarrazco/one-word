@@ -646,6 +646,73 @@
     margin-left: 4px;
   }
   .chip-remove:hover { filter: brightness(1.06); }
+
+  @media (min-width: 781px) {
+    #viewOnline.narrow {
+      max-width: 820px;
+    }
+    #viewOnline #onlineRoomBox {
+      margin-top: 4px !important;
+    }
+    #viewOnline .room-share-row {
+      margin: 2px 0 6px;
+      gap: 12px;
+    }
+    #viewOnline .room-code-box {
+      padding: 6px 12px;
+      font-size: clamp(1.5rem, 3.6vw, 2.1rem);
+    }
+    #viewOnline .qr-card {
+      padding: 5px 5px 4px;
+    }
+    #viewOnline .qr-card svg {
+      width: 96px;
+      height: 96px;
+    }
+    #viewOnline .qr-caption {
+      font-size: 0.7rem;
+    }
+    #viewOnline #hostSettingsBox {
+      margin: 6px 0 !important;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 14px;
+    }
+    #viewOnline #hostSettingsBox .field-label {
+      display: none;
+    }
+    #viewOnline #hostSettingsBox .pill-row {
+      margin-bottom: 0 !important;
+    }
+    #viewOnline .shared-add-row {
+      margin: 4px 0 6px;
+    }
+    #viewOnline .shared-add-row .sketch-input {
+      padding: 5px 10px;
+      font-size: 0.88rem;
+    }
+    #viewOnline #onlineRoster {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: row;
+      grid-template-rows: none;
+      gap: 5px 8px;
+      margin-bottom: 8px !important;
+    }
+    #viewOnline .roster-chip {
+      padding: 3px 8px;
+      font-size: 0.82rem;
+    }
+    #viewOnline #onlineEstBanner {
+      margin-bottom: 6px !important;
+      padding: 3px 10px;
+      font-size: 0.8rem;
+    }
+    #viewOnline > div:last-child {
+      margin-top: 8px !important;
+    }
+  }
   @media (max-width: 780px) {
     .home-grid { grid-template-columns: 1fr; }
     .word-card { min-width: 0; }
@@ -727,8 +794,9 @@
     .app-shell {
       height: 100dvh;
       max-height: 100dvh;
-      overflow: hidden;
-      padding: 8px 14px 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 8px 14px 14px;
       justify-content: space-between;
     }
     .top-hud {
