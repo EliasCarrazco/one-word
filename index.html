@@ -615,6 +615,37 @@
     text-transform: uppercase;
     color: var(--ink);
   }
+
+  .shared-add-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 6px 0 8px;
+  }
+  .shared-add-row .sketch-input {
+    flex: 1 1 auto;
+    padding: 6px 10px;
+    font-size: 0.92rem;
+  }
+  .chip-remove {
+    appearance: none;
+    border: 2px solid var(--ink);
+    background: var(--coral);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.78rem;
+    line-height: 1;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: 4px;
+  }
+  .chip-remove:hover { filter: brightness(1.06); }
   @media (max-width: 780px) {
     .home-grid { grid-template-columns: 1fr; }
     .word-card { min-width: 0; }
@@ -1002,7 +1033,11 @@
         </div>
       </div>
 
-      <div class="est-banner" id="onlineEstBanner" style="margin-bottom:12px;">Waiting for players...</div>
+      <div class="est-banner" id="onlineEstBanner" style="margin-bottom:8px;">Waiting for players...</div>
+      <div class="shared-add-row" id="sharedAddRow">
+        <input type="text" id="inputSharedPlayerName" class="sketch-input" maxlength="20" placeholder="Add another player on this device" />
+        <button type="button" class="mbtn cyan sm" id="btnAddSharedPlayer" style="white-space:nowrap;">+ Add</button>
+      </div>
       <div class="roster-grid" id="onlineRoster" style="margin-bottom:14px;"></div>
 
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
@@ -1565,10 +1600,29 @@
     }
   }
 
+  let sharedPlayerSeq = 1;
+  function playerOwnerId(p) {
+    return p ? (p.ownerId || p.id) : "";
+  }
+  function isOwnedByThisDevice(p) {
+    if (!p) return false;
+    if (mode === "local") return true;
+    return playerOwnerId(p) === myPeerId;
+  }
+  function getMyPendingClueGiver() {
+    if (mode === "local") {
+      const givers = localGiverIndices();
+      return game.players[givers[game.localGiverCursor]] || null;
+    }
+    return game.players.find((p, i) =>
+      i !== game.guesserIdx &&
+      isOwnedByThisDevice(p) &&
+      !game.clues.some(c => c.playerId === p.id)
+    ) || null;
+  }
   function isMyGuesserTurn() {
     if (mode === "local") return true;
-    const g = game.players[game.guesserIdx];
-    return Boolean(g && g.id === myPeerId);
+    return isOwnedByThisDevice(game.players[game.guesserIdx]);
   }
 
   function renderGame() {
@@ -1623,11 +1677,16 @@
 
     if (game.stage === "clues") {
       $("stageClues").classList.remove("hidden");
+      const activeGiver = getMyPendingClueGiver();
+      const myGiverCount = mode === "online"
+        ? game.players.filter((p, i) => i !== game.guesserIdx && isOwnedByThisDevice(p)).length
+        : 1;
       const iAmGuesser = mode === "online" && isMyGuesserTurn();
-      $("guesserWaitClues").classList.toggle("hidden", !iAmGuesser);
-      $("giverWriteClue").classList.toggle("hidden", iAmGuesser);
+      const showWaitOnly = mode === "online" && iAmGuesser && !activeGiver;
+      $("guesserWaitClues").classList.toggle("hidden", !showWaitOnly);
+      $("giverWriteClue").classList.toggle("hidden", showWaitOnly);
 
-      if (iAmGuesser) {
+      if (showWaitOnly) {
         const pg = $("clueProgressGrid");
         pg.innerHTML = "";
         game.players.filter((_, i) => i !== game.guesserIdx).forEach(p => {
@@ -1638,9 +1697,12 @@
           pg.appendChild(chip);
         });
       } else {
-        const givers = localGiverIndices();
-        const activeGiver = mode === "local" ? game.players[givers[game.localGiverCursor]] : game.players.find(p => p.id === myPeerId);
-        $("giverPrompt").textContent = `${activeGiver ? activeGiver.name : "Clue Giver"}, write 1 clue word for:`;
+        const passPrefix = (mode === "online" && activeGiver && (myGiverCount > 1 || iAmGuesser))
+          ? `Pass to ${activeGiver.name} — `
+          : `${activeGiver ? activeGiver.name : "Clue Giver"}, `;
+        $("giverPrompt").textContent = activeGiver
+          ? `${passPrefix}write 1 clue word for:`
+          : "All your clues are sent! Waiting for other players...";
         const sc = $("secretCardDisplay");
         sc.innerHTML = `<div class="word-card-head"><span class="big">Secret Word</span><span class="small">Card #${game.roundIndex + 1}</span></div>`;
         game.currentCard.forEach((w, i) => {
@@ -1650,7 +1712,7 @@
           sc.appendChild(row);
         });
         $("clueError").classList.add("hidden");
-        const alreadySent = mode === "online" && game.clues.some(c => c.playerId === myPeerId);
+        const alreadySent = mode === "online" && !activeGiver;
         $("inputClue").disabled = alreadySent;
         $("btnSubmitClue").disabled = alreadySent;
         $("btnSubmitClue").textContent = alreadySent ? "Clue Sent! Waiting..." : "Submit Clue ✓";
@@ -1930,9 +1992,18 @@
     const r = $("onlineRoster");
     r.innerHTML = "";
     lobbyPlayers.forEach(p => {
+      const owner = playerOwnerId(p);
+      const isSharedExtra = p.id !== owner;
+      const canRemove = isSharedExtra && owner === myPeerId;
+      let tagLabel = "Guest";
+      if (p.id === "host") tagLabel = "Host";
+      else if (owner === myPeerId && !isSharedExtra) tagLabel = "You";
+      else if (isSharedExtra) tagLabel = owner === myPeerId ? "Shared" : "Shared";
       const chip = document.createElement("div");
       chip.className = "roster-chip";
-      chip.innerHTML = `<span>${escapeHtml(p.name)}</span><span class="tag">${p.id === "host" ? "Host" : (p.id === myPeerId ? "You" : "Guest")}</span>`;
+      chip.innerHTML = `<span>${escapeHtml(p.name)}</span><span style="display:inline-flex;align-items:center;"><span class="tag">${tagLabel}</span>${canRemove ? `<button type="button" class="chip-remove" data-rm-id="${escapeHtml(p.id)}" aria-label="Remove ${escapeHtml(p.name)}">×</button>` : ""}</span>`;
+      const rmBtn = chip.querySelector(".chip-remove");
+      if (rmBtn) rmBtn.addEventListener("click", () => removeSharedPlayer(p.id));
       r.appendChild(chip);
     });
     updateHud();
@@ -1947,7 +2018,7 @@
     myPeerId = "host";
     roomCode = genCode();
     const myName = $("inputMyName").value.trim() || "Host";
-    lobbyPlayers = [{ id: "host", name: myName }];
+    lobbyPlayers = [{ id: "host", ownerId: "host", name: myName }];
     renderOnlineLobby();
 
     peer = new Peer(ROOM_PREFIX + roomCode);
@@ -1959,27 +2030,41 @@
         if (!msg || typeof msg !== "object") return;
         if (msg.type === "HELLO") {
           const name = String(msg.name || "Player").trim().slice(0, 20) || "Player";
-          if (!lobbyPlayers.some(p => p.id === gid)) lobbyPlayers.push({ id: gid, name });
+          if (!lobbyPlayers.some(p => p.id === gid)) lobbyPlayers.push({ id: gid, ownerId: gid, name });
           conn.send({ type: "WELCOME", yourId: gid, players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+          broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+          renderOnlineLobby();
+        } else if (msg.type === "ADD_PLAYER") {
+          const name = String(msg.name || "").trim().slice(0, 20);
+          if (name && lobbyPlayers.length < 10) {
+            const newId = `${gid}-s${sharedPlayerSeq++}`;
+            lobbyPlayers.push({ id: newId, ownerId: gid, name });
+            broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+            renderOnlineLobby();
+          }
+        } else if (msg.type === "REMOVE_PLAYER") {
+          const targetId = String(msg.playerId || "");
+          lobbyPlayers = lobbyPlayers.filter(p => !(p.id === targetId && playerOwnerId(p) === gid && p.id !== gid));
           broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
           renderOnlineLobby();
         } else if (msg.type === "PICK_SLOT") {
           const g = game.players[game.guesserIdx];
-          if (g && g.id === gid && game.stage === "pick") chooseWordSlot(msg.slot);
+          if (g && playerOwnerId(g) === gid && game.stage === "pick") chooseWordSlot(msg.slot);
         } else if (msg.type === "SUBMIT_CLUE") {
-          const p = game.players.find(x => x.id === gid);
+          const pid = msg.playerId || gid;
+          const p = game.players.find(x => x.id === pid && playerOwnerId(x) === gid);
           if (p && game.stage === "clues") {
-            const err = submitClueWord(msg.text, gid, p.name);
+            const err = submitClueWord(msg.text, p.id, p.name);
             if (err) conn.send({ type: "CLUE_ERR", err });
           }
         } else if (msg.type === "SUBMIT_GUESS") {
           const g = game.players[game.guesserIdx];
-          if (g && g.id === gid && game.stage === "guess") resolveGuess(msg.pass ? "pass" : "guess", msg.text || "");
+          if (g && playerOwnerId(g) === gid && game.stage === "guess") resolveGuess(msg.pass ? "pass" : "guess", msg.text || "");
         }
       });
       conn.on("close", () => {
         guestConns.delete(gid);
-        lobbyPlayers = lobbyPlayers.filter(p => p.id !== gid);
+        lobbyPlayers = lobbyPlayers.filter(p => playerOwnerId(p) !== gid);
         broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
         if (currentView === "viewOnline") renderOnlineLobby();
         else toast("A player disconnected.");
@@ -2213,10 +2298,38 @@
     broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
     renderOnlineLobby();
   });
+  function addSharedPlayer() {
+    const inp = $("inputSharedPlayerName");
+    const name = (inp.value || "").trim().slice(0, 20);
+    if (!name) { toast("Enter a player name first!"); inp.focus(); return; }
+    if (lobbyPlayers.length >= 10) { toast("Max 10 players per room!"); return; }
+    sfx.click();
+    if (netRole === "host") {
+      const newId = `host-s${sharedPlayerSeq++}`;
+      lobbyPlayers.push({ id: newId, ownerId: "host", name });
+      broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+      renderOnlineLobby();
+    } else if (netRole === "guest" && hostConn) {
+      hostConn.send({ type: "ADD_PLAYER", name });
+    }
+    inp.value = "";
+  }
+  function removeSharedPlayer(playerId) {
+    sfx.click();
+    if (netRole === "host") {
+      lobbyPlayers = lobbyPlayers.filter(p => !(p.id === playerId && playerOwnerId(p) === "host" && p.id !== "host"));
+      broadcast({ type: "LOBBY_SYNC", players: lobbyPlayers, turnsPerPlayer, timerEnabled });
+      renderOnlineLobby();
+    } else if (netRole === "guest" && hostConn) {
+      hostConn.send({ type: "REMOVE_PLAYER", playerId });
+    }
+  }
+  $("btnAddSharedPlayer").addEventListener("click", addSharedPlayer);
+  $("inputSharedPlayerName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addSharedPlayer(); } });
   $("btnHostStartOnline").addEventListener("click", () => {
     if (netRole !== "host" || lobbyPlayers.length < 2) return;
     sfx.click();
-    startMatch(lobbyPlayers.map(p => ({ id: p.id, name: p.name })));
+    startMatch(lobbyPlayers.map(p => ({ id: p.id, name: p.name, ownerId: p.ownerId || p.id })));
   });
   $("btnLeaveLobby").addEventListener("click", () => askConfirm("Leave Room?", "Leave this online room?", leaveToHome));
   $("btnOnlineBack").addEventListener("click", leaveToHome);
@@ -2233,12 +2346,14 @@
   $("btnPickRandom").addEventListener("click", () => chooseWordSlot(Math.floor(Math.random() * 5)));
   $("btnSubmitClue").addEventListener("click", () => {
     const val = $("inputClue").value;
+    const who = getMyPendingClueGiver();
     if (mode === "online" && netRole === "guest") {
-      hostConn.send({ type: "SUBMIT_CLUE", text: val });
+      if (!who) return;
+      hostConn.send({ type: "SUBMIT_CLUE", text: val, playerId: who.id });
+      $("inputClue").value = "";
+      $("clueError").classList.add("hidden");
       return;
     }
-    const givers = localGiverIndices();
-    const who = mode === "local" ? game.players[givers[game.localGiverCursor]] : game.players.find(p => p.id === myPeerId);
     const err = submitClueWord(val, who ? who.id : "host", who ? who.name : "Host");
     if (err) {
       $("clueError").textContent = err;
